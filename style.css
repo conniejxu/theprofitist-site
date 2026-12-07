@@ -1,0 +1,28 @@
+:root{--forest:#1F3A2E;--linen:#F4F0E8;--mint:#7FCB9E;--ink:#17231D;--muted:#5C6B63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--linen);color:var(--ink);font:16px/1.65 "DM Sans",system-ui,-apple-system,sans-serif;text-wrap:pretty}
+a{color:var(--forest)}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px}
+header{padding:22px 0}
+header .wrap{display:flex;align-items:center;gap:12px}
+header img{width:36px;height:36px;border-radius:9px}
+header a.brand{font:400 24px "Instrument Serif",Georgia,serif;text-decoration:none;color:var(--ink)}
+header a.brand em{color:var(--forest)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:14px}
+header nav a{text-decoration:none;color:var(--muted)}
+h1{font:400 clamp(40px,7vw,64px)/1.05 "Instrument Serif",Georgia,serif;margin:28px 0 16px;text-wrap:balance}
+h1 em,h2 em{font-style:italic;color:var(--forest)}
+h2{font:400 28px/1.2 "Instrument Serif",Georgia,serif;margin:36px 0 10px;text-wrap:balance}
+.lead{font-size:19px;color:var(--muted);max-width:620px}
+.small{font-size:13px;color:var(--muted)}
+.hero{background:var(--forest);color:var(--linen);border-radius:28px;padding:40px 32px;margin:8px 0 28px}
+.hero h1{color:var(--linen)}.hero h1 em{color:var(--mint)}
+.hero .lead{color:#DCE6DF}
+.pill{display:inline-block;background:var(--mint);color:var(--forest);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0}
+.card{background:#fff;border-radius:18px;padding:18px 18px 16px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+ul{padding-left:20px}li{margin:4px 0}
+footer{margin:48px 0 32px;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 14px}
