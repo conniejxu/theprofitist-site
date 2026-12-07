@@ -333,6 +333,7 @@ section.col>:not(h2){display:none!important}
     <div class="view" data-view="finances">
       <section style="margin-top:0"><h2>Accounts <small>Banks, cards, and investments, read-only</small><label class="ppill" style="margin-left:auto"><select id="mWho" aria-label="Whose money"><option value="all">Everyone</option></select></label></h2>
         <div class="card mn" id="mAcc"></div></section>
+      <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
       <section><h2>Cash flow <small>Money in and out each month</small></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
@@ -1270,6 +1271,7 @@ function demoPZ() {
     if (rnd() < .08) add(day, 15 + rnd() * 90, "personal", "leisure", ["AMC", "Spotify", "Museum"][Math.floor(rnd() * 3)]);
     if (rnd() < .02) add(day, 180 + rnd() * 500, "personal", "travel", ["Delta", "Airbnb"][Math.floor(rnd() * 2)]);
     if (rnd() < .12) add(day, 12 + rnd() * 30, "personal", "transport", ["Uber", "Shell"][Math.floor(rnd() * 2)]);
+    if (day.endsWith("-03") && rnd() < .5) add(day, 15.98, "personal", "software", "Namecheap");
     if (rnd() < .2) add(day, 8 + rnd() * 40, "fur_elise", "shipping", "Pirate Ship", { business_id: ["fur_elise", "elise_galleria"][Math.floor(rnd() * 2)], platform: "shopify" });
     if (dom === 3) { add(day, 39, "fur_elise", "software", "Shopify", { business_id: "fur_elise", platform: "shopify" }); add(day, 29, "developist", "software", "Supabase", { business_id: "developist" }); add(day, 39, "fur_elise", "software", "Shopify", { business_id: "elise_galleria", platform: "shopify" }); }
     if (rnd() < .04) add(day, 30 + rnd() * 120, "fur_elise", "retail_fees", "Faire commission", { business_id: "elise_galleria", platform: "faire" });
@@ -2856,6 +2858,50 @@ function recurring(out) {
   return res.sort((a, b) => b.amount - a.amount);
 }
 const upcoming = (out) => recurring(out).filter((r) => r.next > today() && r.next <= addDays(today(), 30)).sort((a, b) => a.next.localeCompare(b.next));
+// ---------- possibly business: personal-account lines that look like company costs or income ----------
+// Suggestions only. Moving a line files it under that company as paid personally (reimburse it or record it as an owner contribution).
+const PB_OUT = [
+  [/namecheap|name\.com|godaddy|porkbun|hover\.com|squarespace domains|google domains|cloudflare/, "developist", "software", "Domain or DNS for an app or store site"],
+  [/apple developer|developer program|app store connect/, "developist", "software", "Apple Developer membership for the apps"],
+  [/supabase|github|vercel|netlify|resend|twilio|sendgrid|postmark|plaid|anthropic|openai|figma|testflight|revenuecat|sentry|expo\b/, "developist", "software", "Tool used to build or run the apps"],
+  [/alibaba|1688|aliexpress/, "fur_elise", "inventory", "Supplier order for products"],
+  [/pirate ?ship|shippo|easypost|stamps\.com|uline|ecoenclose|noissue|packlane/, "fur_elise", "shipping", "Shipping or packaging supplies"],
+  [/faire|shopify|simple bundles|klaviyo|judge\.?me|loox|printful/, "fur_elise", "software", "Store app or fee"],
+  [/canva|adobe|google \*?workspace|gsuite|notion|zoom|dropbox|calendly/, null, "software", "Work software, check which company uses it"],
+  [/meta ads|facebk|facebook ads|google ads|tiktok ads|apple search ads|pinterest ads/, null, "marketing", "Ad spend, check which company it promoted"],
+];
+const PB_IN = [[/the ?real ?real|ebay|poshmark|mercari|depop|vinted|grailed|tradesy|etsy/, "Resale or marketplace payout"], [/shopify|stripe|square|faire|paypal transfer/, "Payment processor payout"]];
+const pbSkip = () => { try { return JSON.parse(localStorage.getItem("pf.pbSkip") || "{}"); } catch { return {}; } };
+function pbItems() {
+  const personal = new Set(S.ents.filter((e) => e.kind === "personal").map((e) => e.id)), skip = pbSkip(), ent = (id) => S.ents.find((e) => e.id === id);
+  const items = [];
+  for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
+    items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
+  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
+    items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: null, cat: null, why: hit[1] + ". Whether this counts as business income is a question for your accountant." }); }
+  // group repeats of the same merchant so a subscription shows once
+  const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
+  return [...g.values()].sort((a, b) => b.total - a.total);
+}
+function drawPB() {
+  const el = $("mPB"); if (!el) return; const list = pbItems(), bizEnts = S.ents.filter((e) => e.kind !== "personal");
+  $("pbSec").classList.toggle("hide", !list.length); if (!list.length) return;
+  el.innerHTML = `<div class="s" style="margin-bottom:8px">${int(list.length)} to review. Moving one files it under that company as paid personally, so it counts in that company's profit and taxes. Reimburse yourself or record it as an owner contribution.</div>
+    <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Review</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
+      <td class="num">${x.kind === "in" ? "+" : ""}${money(x.total, 2)}</td>
+      <td style="text-align:right;white-space:nowrap"><label class="ppill"><select data-pbto="${n}" aria-label="Company">${bizEnts.map((e) => `<option value="${esc(e.id)}" ${e.id === x.to ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>
+        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move</button> <button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
+    <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>`;
+  el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = () => { const x = list[+b.dataset.pbskip], sk = pbSkip(); for (const r of x.rows) sk[r.key] = 1; localStorage.setItem("pf.pbSkip", JSON.stringify(sk)); drawPB(); });
+  el.querySelectorAll("[data-pbmove]").forEach((b) => b.onclick = async () => {
+    const n = +b.dataset.pbmove, x = list[n], to = el.querySelector(`[data-pbto="${n}"]`).value; b.disabled = true;
+    for (const r of x.rows) { const tbl = r.kind === "in" ? "profitist_income" : "profitist_expenses", patch = r.kind === "in" ? { entity_id: to } : { entity_id: to, category_id: r.cat || r.row.category_id };
+      const err = await saveRow(tbl, (t) => t.update(patch).eq("id", r.row.id)); if (err) { $("pbMsg").textContent = err; b.disabled = false; return; } Object.assign(r.row, patch); }
+    if ($("pbRule").checked && x.kind === "out" && x.who) { const rule = { match: String(x.who).toLowerCase().slice(0, 40), category_id: x.cat || "software", entity_id: to, priority: 40 }; const er = await saveRow("profitist_category_rules", (t) => t.insert(rule)); if (!er) PZ.rules?.unshift(rule); }
+    $("pbMsg").textContent = `Moved ${x.who} to ${S.ents.find((e) => e.id === to)?.name}.`; drawPB(); drawFlow();
+  });
+}
+
 // ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
 function allTx() {
   const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
@@ -2990,7 +3036,7 @@ function drawPatterns() {
 function drawMoney() {
   if ($("mWho").options.length < 2) $("mWho").innerHTML = `<option value="all">Everyone</option>` + S.ents.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
   if (!MZ.loaded || !PZ.loaded) { $("mAcc").innerHTML = `<div class="empty">Loading…</div>`; Promise.all([loadMZ(), loadPZ()]).then(drawMoney).catch((e) => $("mAcc").innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
-  drawAccounts(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
+  drawAccounts(); drawPB(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
 }
 function drawOvFin() {
   const el = $("ovFin"); if (!el || !MZ.loaded || !MZ.accts.length) return;
