@@ -276,6 +276,15 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .chsteps{margin:10px 0 0 18px;font-size:14.5px;line-height:1.55}.chsteps li{margin:6px 0}.chbrands{display:grid;gap:6px;margin-top:6px}.chbrands .chk{display:flex;gap:8px;align-items:center;font-size:14px}.chbrands .s{margin:0}
 .item.down b{color:var(--down)}
 .chnot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.chnot .s{margin:0;font-size:12.5px;color:var(--mute)}.chip2{border:1px dashed #CFC6B5;background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+main section>h2,main section h3.colable{position:relative}
+.cv{position:absolute;left:-17px;top:.45em;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--mute);font:12px/1 Inter,sans-serif;transition:transform .15s}
+section.col>h2>.cv,h3.colx>.cv{transform:rotate(-90deg)}
+@media (max-width:720px){.cv{left:-14px}}
+main section>h2,main section h3.colable{cursor:pointer}
+section.col>:not(h2){display:none!important}
+.colh{display:none!important}
+.colbar{display:flex;justify-content:flex-end;gap:12px;margin:0 0 6px;font-size:13px}
+.colbar button{background:none;border:0;padding:2px 0;color:var(--mute);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 </style>
 </head>
 <body>
@@ -2719,7 +2728,7 @@ function demoMZ() {
 function balanceSeries(accts, days) {
   const by = {}; for (const b of MZ.bal) (by[b.account_id] ??= []).push(b);
   return days.map((d) => { let assets = 0, debts = 0, cash = 0;
-    for (const a of accts) { const rows = by[a.id]; if (!rows) continue; let v = null; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].day <= d) { v = Number(rows[i].balance); break; } if (v == null) continue;
+    for (const a of accts) { const rows = by[a.id]; if (!rows) continue; let v = null; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].day <= d) { v = Number(rows[i].balance); break; } if (v == null) v = Number(rows[0].balance); // before we know an account's history, hold its first balance so linking it never looks like growth
       if (owes(a)) debts += v; else { assets += v; if (a.type === "depository") cash += v; } }
     return { day: d, assets, debts, net: assets - debts, cash }; });
 }
@@ -2747,7 +2756,7 @@ function drawAccounts() {
     ${needs.map((i) => `<div class="mwarn">${esc(i.institution)} needs you to sign in again before it can update. <button class="link" data-relink="${esc(i.item_id)}">Sign in to ${esc(i.institution)}</button></div>`).join("")}
     ${Object.entries(groups).map(([ent, list]) => { const tot = list.reduce((s, a) => s + (owes(a) ? -1 : 1) * Number(a.balance_current ?? 0), 0);
       return `<div class="mgrp"><h3>${esc(entName(ent))}<span class="num">${money(tot)}</span></h3>${["depository", "credit", "investment", "loan", "other"].map((t) => list.filter((a) => (a.type || "other") === t)).filter((l) => l.length).map((l) => `<div class="mkind">${ACCT_KIND[l[0].type || "other"]}</div>` + l.map((a) => `<button class="macct" data-acct="${esc(a.id)}"><span><b>${esc(a.nickname || a.name)}</b><small>${esc(a.institution || "")}${a.mask ? " ··" + esc(a.mask) : ""}${a.type === "credit" && a.credit_limit ? ` · ${Math.round(Number(a.balance_current) / Number(a.credit_limit) * 100)}% of limit used` : ""}</small></span><b class="num ${owes(a) ? "down" : ""}">${owes(a) ? "−" : ""}${money(Math.abs(Number(a.balance_current ?? 0)))}</b></button>`).join("")).join("")}</div>`; }).join("")}
-    ${connect}<div class="note" id="mMsg">Balances update every morning. Tap an account to rename it, move it to a different company, or hide it.</div>`;
+    ${connect}<div class="note" id="mMsg">Balances update every morning. For the time before you linked an account, we work its balance out from its transactions, or hold its first balance, so adding an account never counts as growth. Tap an account to rename it, move it to a different company, or hide it.</div>`;
 }
 function openAcct(id) {
   const a = MZ.accts.find((x) => x.id === id); if (!a) return;
@@ -3296,6 +3305,34 @@ async function start() {
   ents(); render(); initReports();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
 }
+// ---------- collapsible sections: tap a heading to fold it; choices are kept on this device ----------
+const COL = (() => { try { return JSON.parse(localStorage.getItem("pf.col") || "{}"); } catch { return {}; } })();
+const colSave = () => { try { localStorage.setItem("pf.col", JSON.stringify(COL)); } catch {} };
+const colName = (h) => { for (const n of h.childNodes) { const t = (n.nodeType === 3 ? n.textContent : n.classList?.contains("cv") ? "" : n.matches?.("span:not(.num):not(.chdr)") ? n.textContent : "").trim(); if (t) return t; } return ""; };
+const colView = (el) => el.closest(".view")?.dataset.view ?? "";
+const secKey = (sec) => colView(sec) + "|" + colName(sec.querySelector(":scope>h2"));
+const subKey = (h) => { const sec = h.closest("section"); return sec ? secKey(sec) + "/" + colName(h) : ""; };
+const caret = (h, open) => { let b = h.querySelector(":scope>.cv"); if (!b) { b = document.createElement("button"); b.className = "cv"; b.type = "button"; b.textContent = "▾"; h.prepend(b); } b.setAttribute("aria-expanded", open ? "true" : "false"); b.setAttribute("aria-label", (open ? "Collapse " : "Expand ") + colName(h)); };
+function subFold(h, shut) { h.classList.toggle("colx", shut); let n = h.nextElementSibling; while (n && !/^H[23]$/.test(n.tagName)) { n.classList.toggle("colh", shut); n = n.nextElementSibling; } caret(h, !shut); }
+function applyCol() {
+  document.querySelectorAll("main .view section").forEach((sec) => { const h = sec.querySelector(":scope>h2"); if (!h) return; const k = secKey(sec); sec.classList.toggle("col", !!COL[k]); caret(h, !COL[k]);
+    sec.querySelectorAll("h3").forEach((h3) => { if (h3.closest(".col3skip") || !h3.nextElementSibling) return; h3.classList.add("colable"); subFold(h3, !!COL[subKey(h3)]); }); });
+  document.querySelectorAll("main .view").forEach((v) => { if (v.querySelector(":scope>.colbar") || v.querySelectorAll("section>h2").length < 2) return; v.insertAdjacentHTML("afterbegin", `<div class="colbar"><button type="button" data-colall="0">Expand all</button><button type="button" data-colall="1">Collapse all</button></div>`); });
+}
+let colTick = 0;
+const colObs = new MutationObserver(() => { if (colTick) return; colTick = requestAnimationFrame(() => { colTick = 0; colObs.disconnect(); applyCol(); colObs.observe(document.querySelector("main"), { childList: true, subtree: true }); }); });
+colObs.observe(document.querySelector("main"), { childList: true, subtree: true }); applyCol();
+document.querySelector("main").addEventListener("click", (e) => {
+  const all = e.target.closest("[data-colall]"); if (all) { const shut = all.dataset.colall === "1", v = all.closest(".view");
+    v.querySelectorAll("section").forEach((sec) => { if (!sec.querySelector(":scope>h2")) return; const k = secKey(sec); if (shut) COL[k] = 1; else delete COL[k]; sec.querySelectorAll("h3.colable").forEach((h3) => { const sk = subKey(h3); if (shut) COL[sk] = 1; else delete COL[sk]; }); });
+    colSave(); applyCol(); return; }
+  const h = e.target.closest("main .view section>h2, main .view section h3.colable"); if (!h) return;
+  if (e.target.closest("select,input,label,a,button:not(.cv),textarea")) return;
+  if (h.tagName === "H2") { const sec = h.parentElement, k = secKey(sec); if (COL[k]) delete COL[k]; else COL[k] = 1; }
+  else { const k = subKey(h); if (COL[k]) delete COL[k]; else COL[k] = 1; }
+  colSave(); applyCol();
+});
+
 if (DEMO) start();
 else sb.auth.getSession().then(({ data }) => data.session ? start() : $("signin").classList.remove("hide"));
 </script>
