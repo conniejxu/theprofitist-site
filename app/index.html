@@ -290,6 +290,7 @@ section.col>:not(h2){display:none!important}
 .hit{cursor:crosshair}.hit.on,.hit:hover{fill:rgba(20,20,20,.05)}
 .ctip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:280px}.ctip b{font-weight:600;display:block;margin-bottom:2px}.ctip.hide{display:none}
 .ctab td,.ctab th{padding:7px 6px}
+.nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 </style>
 </head>
 <body>
@@ -384,6 +385,7 @@ section.col>:not(h2){display:none!important}
 
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
+      <div id="skNudge"></div>
       <div class="card">
         <div class="ctl3"><label class="ppill"><select id="pStore" aria-label="Store"></select></label><label class="ppill"><select id="pShow" aria-label="Show"><option value="sold">Sold in the last 90 days</option><option value="flag">Stock looks off</option><option value="under">Under your target margin</option><option value="watch">Price watch on</option><option value="all">All products</option></select></label><input id="pFind" placeholder="Find a product"><span class="sp"></span><button class="btn ghost" id="pCount">Count stock</button><button class="btn ghost" id="pBuys">Supplier orders</button><button class="btn" id="pAddBuy">Add an Alibaba order</button></div>
         <div class="sum" id="pSum"></div>
@@ -1344,6 +1346,7 @@ function drawProducts() {
   const stores = S.biz.filter((b) => b.kind === "store" && inEntity(b));
   const ownProds = PZ.prods.some((p) => stores.some((b) => b.id === p.business_id));
   document.querySelector("section.prod")?.classList.toggle("hide", !ownProds);
+  drawNudge(stores);
   if (!$("pStore").options.length || $("pStore").dataset.ent !== S.entity) { $("pStore").innerHTML = `<option value="">All stores</option>` + stores.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(""); $("pStore").dataset.ent = S.entity; }
   const st = $("pStore").value, show = $("pShow").value, q = $("pFind").value.trim().toLowerCase();
   const ids = new Set(stores.map((b) => b.id));
@@ -1393,8 +1396,9 @@ const skDiffs = () => SK.lines.filter((l) => l.counted != null && Number(l.count
 const skMsg = (t, bad) => { const m = $("skMsg"); if (m) { m.textContent = t; m.className = "s" + (bad ? " down" : ""); } };
 
 async function openStock() {
-  SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false;
+  SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false; SK.only = SK.nextOnly ?? null; SK.nextOnly = null;
   openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count your own products at one location, check the differences, then update Shopify. Partner brands are never counted or changed. Channels linked to Shopify pick up the new numbers.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
+  if (SK.only) $("skBody")?.insertAdjacentHTML("beforebegin", `<div class="note" style="margin:8px 0">This count lists only the ${int(SK.only.size)} item${SK.only.size === 1 ? "" : "s"} the stock watch flagged.</div>`);
   let open = [];
   if (DEMO) open = skDemo().counts.filter((c) => c.status === "counting");
   else { const { data } = await sb.from("profitist_stock_counts").select("*").eq("status", "counting").order("started_at", { ascending: false }); open = data ?? []; }
@@ -1465,7 +1469,7 @@ function skRows() {
   const q = SK.q.toLowerCase();
   const pass = (l) => (SK.filter === "all" || (SK.filter === "todo" && l.counted == null) || (SK.filter === "done" && l.counted != null) || (SK.filter === "diff" && l.counted != null && Number(l.counted) !== Number(l.expected)))
     && (!q || `${l.product_title} ${l.variant_title} ${l.sku} ${l.barcode}`.toLowerCase().includes(q));
-  const rows = SK.lines.filter(pass); let last = "", html = "";
+  const rows = SK.lines.filter((l) => pass(l) && (!SK.only || SK.only.has(l.sku))); let last = "", html = "";
   for (const l of rows.slice(0, SK.limit)) {
     if (l.product_title !== last) { last = l.product_title; html += `<div class="skp">${esc(l.product_title)}</div>`; }
     const diff = l.counted == null ? null : Number(l.counted) - Number(l.expected);
@@ -2858,6 +2862,23 @@ function recurring(out) {
   return res.sort((a, b) => b.amount - a.amount);
 }
 const upcoming = (out) => recurring(out).filter((r) => r.next > today() && r.next <= addDays(today(), 30)).sort((a, b) => a.next.localeCompare(b.next));
+// ---------- recount nudges: the nightly stock watch suggests counting just the items that look off ----------
+function drawNudge(stores) {
+  const el = $("skNudge"); if (!el) return;
+  const bizIds = new Set(stores.map((b) => b.id)), cards = [];
+  for (const src of S.src.filter((x) => x.kind === "shopify" && x.config?.drift && (!x.business_id || bizIds.has(x.business_id)))) {
+    const d = src.config.drift, over = d.oversold ?? [], off = (d.shared ?? []).flatMap((c) => (c.off ?? []).map((o) => ({ ...o, other: c.name })));
+    const skus = [...new Set([...over.map((o) => o.sku), ...off.map((o) => o.sku)].filter(Boolean))]; if (!skus.length) continue;
+    const name = String(src.label || src.id).replace(/^Shopify:\s*/, ""), others = [...new Set(off.map((o) => o.other))];
+    const why = [over.length ? `${int(over.length)} below zero` : "", off.length ? `${int(new Set(off.map((o) => o.sku)).size)} that don't match ${listAnd(others)}` : ""].filter(Boolean).join(" and ");
+    const ex = [...over.slice(0, 2), ...off.slice(0, 3 - Math.min(2, over.length))].map((o) => o.title).filter(Boolean);
+    cards.push(`<div class="card nudge"><div><b>Recount ${int(skus.length)} item${skus.length === 1 ? "" : "s"} at ${esc(name)}</b><div class="s">Last night's stock watch found ${why}${ex.length ? `, such as ${esc(listAnd(ex))}` : ""}. A quick count of just these sets them straight.</div></div>
+      <button class="btn" data-nudge="${esc(src.id)}" data-skus="${esc(skus.join("\u0001"))}">Start count</button></div>`);
+  }
+  el.innerHTML = cards.join("");
+  el.querySelectorAll("[data-nudge]").forEach((b) => b.onclick = async () => { SK.nextOnly = new Set(b.dataset.skus.split("\u0001")); await openStock(); const sel = $("skStore"); if (sel) { sel.value = b.dataset.nudge; sel.dispatchEvent(new Event("change")); } });
+}
+
 // ---------- possibly business: personal-account lines that look like company costs or income ----------
 // Suggestions only. Moving a line files it under that company as paid personally (reimburse it or record it as an owner contribution).
 const PB_OUT = [
