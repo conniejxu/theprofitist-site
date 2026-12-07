@@ -285,6 +285,11 @@ section.col>:not(h2){display:none!important}
 .colh{display:none!important}
 .colbar{display:flex;justify-content:flex-end;gap:12px;margin:0 0 6px;font-size:13px}
 .colbar button{background:none;border:0;padding:2px 0;color:var(--mute);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.cplot{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:6px}.cy{position:relative;width:auto;min-width:44px;height:200px;font-size:11px;color:var(--mute);text-align:right}.cy span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+.cbox{position:relative}.cbox svg{display:block;width:100%;height:200px;overflow:visible}.cx{position:relative;height:18px;margin-top:6px;font-size:11px;color:var(--mute)}.cx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.cx span:first-child{transform:none}.cx span:last-child:not(:first-child){transform:translateX(-100%)}
+.hit{cursor:crosshair}.hit.on,.hit:hover{fill:rgba(20,20,20,.05)}
+.ctip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:280px}.ctip b{font-weight:600;display:block;margin-bottom:2px}.ctip.hide{display:none}
+.ctab td,.ctab th{padding:7px 6px}
 </style>
 </head>
 <body>
@@ -366,9 +371,9 @@ section.col>:not(h2){display:none!important}
     <div class="kpis" id="kpis"></div>
     <p class="sofar hide" id="soFar"></p>
 
-    <section><h2><span id="chartTitle">Revenue</span><span class="chdr"><label class="ppill"><select id="chartMetric" aria-label="Chart"></select></label><label class="chk2"><input type="checkbox" id="chartCmp">Compare</label></span></h2>
+    <section><h2><span id="chartTitle">Revenue</span><span class="chdr"><label class="ppill"><select id="chartMetric" aria-label="Chart"></select></label><label class="ppill"><select id="chartView" aria-label="Show as"><option value="bar">Bars</option><option value="line">Line</option><option value="cum">Running total</option><option value="table">Table</option></select></label><label class="chk2"><input type="checkbox" id="chartCmp">Compare</label></span></h2>
       <div class="card chart"><div id="chart"></div>
-        <div class="legend"><span id="mainKey"><i style="background:var(--ink)"></i><b id="mainKeyT" style="font-weight:400">Revenue</b></span><span id="adsKey"><i style="background:var(--ads)"></i>Ad spend</span><span id="cmpKey" class="hide"><i style="background:transparent;border-top:2px dashed #9A938A;border-radius:0;height:0;vertical-align:3px"></i>Period before</span><span id="partKey" class="hide"><i class="part"></i>In progress</span><span id="paceKey" class="hide"><i class="pace"></i>On pace for</span></div>
+        <div class="legend"><span id="mainKey"><i style="background:var(--up)"></i><b id="mainKeyT" style="font-weight:400">Revenue</b></span><span id="adsKey"><i style="background:var(--ads)"></i>Ad spend</span><span id="cmpKey" class="hide"><i style="background:transparent;border-top:2px dashed #9A938A;border-radius:0;height:0;vertical-align:3px"></i>Period before</span><span id="partKey" class="hide"><i class="part"></i>In progress</span><span id="paceKey" class="hide"><i class="pace"></i>On pace for</span></div>
         <div class="sofar" id="chartNote"></div></div>
     </section>
 
@@ -666,6 +671,7 @@ $("kpis").onclick = (e) => { const k = e.target.closest("[data-k]"); if (!k) ret
 $("chartMetric").onchange = () => { L.chart = $("chartMetric").value; saveL(); render(); };
 $("cardMetric").onchange = () => { L.cards = $("cardMetric").value; saveL(); render(); };
 $("chartCmp").onchange = () => { L.cmp = $("chartCmp").checked; saveL(); render(); };
+$("chartView").onchange = () => { L.view = $("chartView").value; saveL(); render(); };
 $("resetLayout").onclick = () => { L = { ...LDEF }; saveL(); render(); $("resetLayout").textContent = "Done"; setTimeout(() => $("resetLayout").textContent = "Reset to default", 1500); };
 function showTab(tab) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === tab));
@@ -2740,7 +2746,8 @@ function lineChart(pts, key, h = 150) {
   const W = 680, vals = pts.map((p) => p[key]), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .08 || 1, y = (v) => h - 22 - (v - lo + pad) / (hi - lo + pad * 2) * (h - 34), x = (i) => 8 + i / (pts.length - 1) * (W - 16);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
   const ticks = [0, Math.floor(pts.length / 2), pts.length - 1];
-  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<text x="${W - 8}" y="12" text-anchor="end">${money(hi)}</text><text x="${W - 8}" y="${h - 28}" text-anchor="end">${money(lo)}</text></svg>`;
+  const hits = pts.map((p, i) => { const x0 = i ? (x(i - 1) + x(i)) / 2 : 0, x1 = i < pts.length - 1 ? (x(i) + x(i + 1)) / 2 : W; return `<rect class="hit" x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${h - 22}" fill="transparent" data-tip="${esc(`${fmtDay(p.day)}\n${money(p[key])}${i ? `\nSince the point before: ${plainTxt(sgn(p[key] - pts[i - 1][key], money))}` : ""}`)}"/>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<text x="${W - 8}" y="12" text-anchor="end">${money(hi)}</text><text x="${W - 8}" y="${h - 28}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
 }
 
 // ---- accounts + net worth ----
@@ -2824,7 +2831,7 @@ function drawFlow() {
   const up = upcoming(out);
   el.innerHTML = `<div class="mtop"><div><div class="l">Kept each month, last 3 full months</div><div class="big num">${money(avgI - avgO)}</div><div class="s">In ${money(avgI)} · out ${money(avgO)}${avgI ? ` · you keep ${Math.round((avgI - avgO) / avgI * 100)}%` : ""}</div></div>
     <div class="mkv"><div><span>${mName(months.at(-1), true)} so far</span><b class="num">${sgn(cur.i - cur.o, money)}</b></div><div><span>Day ${dom} of ${dim}</span><b class="num" style="font-weight:500">In ${money(cur.i)} · out ${money(cur.o)}</b></div></div></div>
-    <div class="mbars">${months.map((k, n) => `<button data-month="${k}" title="${mName(k, true)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
+    <div class="mbars">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
     <div class="legend"><span><i style="background:#1E6B4F"></i>Money in</span><span><i style="background:#C9BFAE"></i>Money out</span><span>Transfers between your own accounts and card payments aren't counted.</span></div>
     ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}</small></td><td class="num">${money(u.amount)}</td></tr>`).join("")}</table>` : ""}`;
 }
@@ -3021,7 +3028,7 @@ function render() {
 
   // chart: the chosen metric over time; at least 30 days so "Today" still shows a trend
   const mid = L.chart, M = MET[mid];
-  $("chartMetric").innerHTML = metricOptions(mid); $("cardMetric").innerHTML = metricOptions(L.cards); $("chartCmp").checked = !!L.cmp;
+  $("chartMetric").innerHTML = metricOptions(mid); $("cardMetric").innerHTML = metricOptions(L.cards); $("chartCmp").checked = !!L.cmp; $("chartView").value = L.view || "bar";
   $("chartTitle").textContent = M.label; $("mainKeyT").textContent = M.label;
   const cdays = days.length >= 14 ? days : range(addDays(today(), -29), today());
   $("chartNote").textContent = (days.length < 14 ? "Last 30 days" : `${fmtDay(days[0])} to ${fmtDay(days[days.length - 1])}` + (days.length > 400 ? ", by month" : days.length > 92 ? ", by week" : ", by day")) + (M.hint ? `. ${M.hint}.` : ".");
@@ -3039,23 +3046,16 @@ function render() {
     const pace = M.add && part && unit !== "day" && live && elapsed >= 1 ? v * full / elapsed : null;
     const name = unit === "day" ? fmtDay(b[0]) : unit === "week" ? `Week of ${fmtDay(k)}` : new Date(k + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const tip = `${name}: ${fmtM(mid, v)} ${M.label.toLowerCase()}` + (showAds ? `, ${money(s)} ads` : "") + (live ? (pace ? `, so far (on pace for ${fmtM(mid, pace)})` : ", so far") : part ? `, ${b.length} of ${full} days in this range` : "");
-    return { v: v ?? 0, s, part, pace, tip };
+    return { v: v ?? 0, s, part, pace, tip, name, live };
   });
   // the period before, bucketed the same way and lined up bar for bar
   let cmp = [];
   if (L.cmp && prev.length && days.length >= 14) cmp = bucketize(prev).slice(-per.length).map(({ days: b }) => calc(b, list)[mid] ?? 0);
-  const vals = per.map((p) => Math.max(p.v, p.pace ?? 0)).concat(cmp), lo = Math.min(0, ...per.map((p) => p.v));
-  const max = Math.max(M.fmt === "pct" ? .01 : 1, ...vals), W = 1000, H = 170, top = 18, bw = W / per.length, sc = (v) => Math.max(0, v) / max * (H - top);
-  $("adsKey").classList.toggle("hide", !showAds); $("cmpKey").classList.toggle("hide", !cmp.length);
-  $("partKey").classList.toggle("hide", !per.some((p) => p.part));
-  $("paceKey").classList.toggle("hide", !per.some((p) => p.pace));
   const off = (cmp.length < per.length) ? per.length - cmp.length : 0;
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(M.label)} over time">
-    ${per.map((p, i) => { const h = sc(p.v), hs = showAds ? sc(p.s) : 0, x = i * bw + bw * .18, w = bw * .64, op = p.part ? ' fill-opacity=".3"' : "";
-      return `<g><title>${p.tip}</title>${p.pace ? `<rect x="${x}" y="${H - sc(p.pace)}" width="${w}" height="${sc(p.pace)}" rx="2" fill="none" stroke="#141414" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${x}" y="${H - h}" width="${w}" height="${h}" rx="2" fill="#141414"${op}/>${hs ? `<rect x="${i * bw + bw * .3}" y="${H - hs}" width="${bw * .4}" height="${hs}" rx="2" fill="#C58B2E"${op}/>` : ""}</g>`; }).join("")}
-    ${cmp.length ? `<polyline points="${cmp.map((v, i) => `${((i + off) * bw + bw / 2).toFixed(1)},${(H - sc(v)).toFixed(1)}`).join(" ")}" fill="none" stroke="#9A938A" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : ""}
-    </svg><div class="ymax num">${fmtM(mid, max)}</div>`;
-  if (lo < 0) $("chartNote").textContent += " Days below zero show as empty.";
+  $("adsKey").classList.toggle("hide", !showAds); $("cmpKey").classList.toggle("hide", !cmp.length);
+  $("chart").innerHTML = mainChart({ per, cmp, off, mid, M, showAds, view: L.view || "bar" });
+  ["partKey", "paceKey"].forEach((k) => $(k).classList.toggle("hide", (L.view || "bar") !== "bar" || !per.some((p) => k === "partKey" ? p.part : p.pace)));
+  $("adsKey").classList.toggle("hide", !showAds || !["bar", "table"].includes(L.view || "bar"));
 
   // where it comes from: the chosen metric per business
   const rel = list.filter((b) => b.id !== "_unassigned" && (!M.kinds || M.kinds.includes(b.kind)));
@@ -3380,6 +3380,49 @@ document.querySelector("main").addEventListener("click", (e) => {
   else { const k = subKey(h); if (COL[k]) delete COL[k]; else COL[k] = 1; }
   colSave(); applyCol();
 });
+
+// ---------- main chart: bars, line, running total, or table; signed colors, axis, and hover details ----------
+const plainTxt = (h) => String(h).replace(/<[^>]+>/g, "");
+function niceTicks(lo, hi, n = 4) { const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw); const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); if (out.at(-1) < hi) out.push(out.at(-1) + step); return out; }
+function mainChart({ per, cmp, off, mid, M, showAds, view }) {
+  const fm = (v) => fmtM(mid, v), cv = (i) => i - off >= 0 && i - off < cmp.length ? cmp[i - off] : null;
+  if (view === "table") {
+    return `<div class="tw"><table class="mtab ctab"><tr><th>${per.length && per[0].name.startsWith("Week") ? "Week" : "Period"}</th><th class="num">${esc(M.label)}</th>${showAds ? `<th class="num">Ad spend</th>` : ""}${cmp.length ? `<th class="num">Period before</th><th class="num">Change</th>` : ""}</tr>
+      ${per.map((p, i) => { const c = cv(i); return `<tr><td>${esc(p.name.replace(/^Week of /, ""))}${p.live ? ` <span class="pill">So far</span>` : ""}</td><td class="num ${p.v < 0 ? "down" : ""}">${fm(p.v)}</td>${showAds ? `<td class="num">${money(p.s)}</td>` : ""}${cmp.length ? `<td class="num">${c == null ? "–" : fm(c)}</td><td class="num ${c != null && p.v - c < 0 ? "down" : c != null ? "up" : ""}">${c == null || p.live ? "–" : sgn(p.v - c, fm)}</td>` : ""}</tr>`; }).reverse().join("")}</table></div>`;
+  }
+  const cum = view === "cum", run = (a) => { let t = 0; return a.map((v) => (t += v)); };
+  const vs = cum ? run(per.map((p) => p.v)) : per.map((p) => p.v), cs = cum ? run(cmp) : cmp;
+  const hi0 = Math.max(M.fmt === "pct" ? .01 : 1, ...vs, ...cs, ...(view === "bar" ? per.map((p) => p.pace ?? 0) : [])), lo0 = Math.min(0, ...vs, ...cs);
+  const ticks = niceTicks(lo0, hi0), lo = ticks[0], hi = ticks.at(-1), W = 1000, H = 200, n = per.length, bw = W / n;
+  const y = (v) => H - (v - lo) / (hi - lo) * H, y0 = y(0), X = (i) => i * bw + bw / 2;
+  const grid = ticks.map((t) => `<line x1="0" x2="${W}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="${t === 0 ? "#B8B0A2" : "#ECE6DA"}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("");
+  let marks = "";
+  if (view === "bar") marks = per.map((p, i) => { const x = i * bw + bw * .16, w = bw * .68, top = Math.min(y(p.v), y0), h = Math.max(Math.abs(y(p.v) - y0), p.v ? 1.5 : 0), col = p.v < 0 ? "var(--down)" : "var(--up)";
+      return `${p.pace ? `<rect x="${x}" y="${y(p.pace)}" width="${w}" height="${y0 - y(p.pace)}" rx="2" fill="none" stroke="var(--up)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="2" fill="${col}"${p.part ? ' fill-opacity=".35"' : ""}/>${showAds && p.s ? `<rect x="${i * bw + bw * .34}" y="${y(p.s)}" width="${bw * .32}" height="${y0 - y(p.s)}" rx="1.5" fill="var(--ads)"/>` : ""}`; }).join("");
+  else { const pts = vs.map((v, i) => `${X(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    marks = `<polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2.25" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`; }
+  const cline = cs.length ? `<polyline points="${cs.map((v, i) => `${X(i + off).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#9A938A" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : "";
+  const hits = per.map((p, i) => { const c = cs.length ? (i - off >= 0 && i - off < cs.length ? cs[i - off] : null) : null, v = vs[i];
+    const lines = [p.name + (p.live ? " (so far)" : ""), `${M.label}${cum ? ", running total" : ""}: ${fm(v)}`];
+    if (cum) lines.push(`${per[0].name.startsWith("Week") ? "That week" : /^[A-Z][a-z]+ \d{4}$/.test(per[0].name) ? "That month" : "That day"}: ${fm(p.v)}`);
+    if (showAds && !cum) lines.push(`Ad spend: ${money(p.s)}`);
+    if (p.pace) lines.push(`On pace for ${fm(p.pace)}`);
+    if (c != null) lines.push(`Period before: ${fm(c)}${p.live ? "" : ` (${plainTxt(sgn(v - c, fm))})`}`);
+    return `<rect class="hit" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(lines.join("\n"))}"/>`; }).join("");
+  const dots = view !== "bar" && n <= 45 ? vs.map((v, i) => `<circle cx="${X(i)}" cy="${y(v)}" r="3.5" fill="var(--up)" stroke="var(--card)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join("") : "";
+  const xl = [0, Math.floor((n - 1) / 2), n - 1].filter((v, k, a) => a.indexOf(v) === k).map((i) => `<span style="left:${(X(i) / W * 100).toFixed(2)}%">${esc(per[i].name.replace(/^Week of /, ""))}</span>`).join("");
+  const yl = ticks.map((t) => `<span style="top:${(y(t) / H * 100).toFixed(2)}%">${fm(t)}</span>`).join("");
+  return `<div class="cplot"><div class="cy">${yl}</div><div class="cbox"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(M.label)} over time">${grid}${marks}${cline}${view !== "bar" ? `<g>${dots}</g>` : ""}${hits}</svg><div class="cx">${xl}</div></div></div>`;
+}
+// one tooltip for every chart: anything with data-tip shows it on hover, or on tap on a phone
+const TIP = document.createElement("div"); TIP.className = "ctip hide"; document.body.appendChild(TIP);
+function tipAt(el, e) { TIP.innerHTML = el.dataset.tip.split("\n").map((l, i) => i ? `<div>${esc(l)}</div>` : `<b>${esc(l)}</b>`).join(""); TIP.classList.remove("hide");
+  const r = TIP.getBoundingClientRect(), x = Math.min(window.innerWidth - r.width - 8, Math.max(8, e.clientX + 14)), yy = e.clientY - r.height - 12 < 8 ? e.clientY + 16 : e.clientY - r.height - 12; TIP.style.left = x + "px"; TIP.style.top = yy + "px";
+  document.querySelectorAll(".hit.on").forEach((h) => h !== el && h.classList.remove("on")); el.classList.add("on"); }
+const tipOff = () => { TIP.classList.add("hide"); document.querySelectorAll(".hit.on").forEach((h) => h.classList.remove("on")); };
+document.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const el = e.target.closest?.("[data-tip]"); el ? tipAt(el, e) : tipOff(); });
+document.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; const el = e.target.closest?.("[data-tip]"); el ? tipAt(el, e) : tipOff(); });
+window.addEventListener("scroll", tipOff, { passive: true });
 
 if (DEMO) start();
 else sb.auth.getSession().then(({ data }) => data.session ? start() : $("signin").classList.remove("hide"));
