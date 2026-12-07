@@ -1340,6 +1340,8 @@ function econAll() {
 function drawProducts() {
   if (!PZ.loaded) { $("pNote").textContent = "Loading products…"; loadPZ().then(drawProducts).catch((e) => $("pNote").textContent = e.message); return; }
   const stores = S.biz.filter((b) => b.kind === "store" && inEntity(b));
+  const ownProds = PZ.prods.some((p) => stores.some((b) => b.id === p.business_id));
+  document.querySelector("section.prod")?.classList.toggle("hide", !ownProds);
   if (!$("pStore").options.length || $("pStore").dataset.ent !== S.entity) { $("pStore").innerHTML = `<option value="">All stores</option>` + stores.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(""); $("pStore").dataset.ent = S.entity; }
   const st = $("pStore").value, show = $("pShow").value, q = $("pFind").value.trim().toLowerCase();
   const ids = new Set(stores.map((b) => b.id));
@@ -1609,7 +1611,8 @@ async function drawChannelSales() {
   const el = $("chSales"); if (!el) return;
   if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
   const rows = chRows(), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
-  if (!rows.length) { el.innerHTML = `<div class="s">No sales in the last 90 days.</div>`; return; }
+  el.closest("section")?.classList.toggle("hide", !rows.length);
+  if (!rows.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Channel</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Product cost</th><th class="num">Channel fees</th><th class="num">Profit</th><th class="num">Margin</th></tr>
     ${rows.map((r) => `<tr><td><button class="link" data-chorders="${esc(r.n)}" style="font-weight:600">${esc(r.n)} ›</button><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
       <td class="num">${int(r.orders)}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.costAll)}</td>
@@ -1959,7 +1962,8 @@ function jSales() {
 function drawJourney() {
   const host = $("jr"); if (!host) return;
   if (!JZ.loaded) { host.innerHTML = `<div class="note">Loading the stock journey…</div>`; loadJZ().then(drawJourney).catch((e) => host.innerHTML = `<div class="note">${esc(e.message)}. The journey tables may not be set up yet.</div>`); return; }
-  const live = PZ.purch.filter((b) => b.status !== "canceled");
+  const live = PZ.purch.filter((b) => b.status !== "canceled" && (S.entity === "all" || b.entity_id === S.entity));
+  host.closest("section")?.classList.toggle("hide", !live.length && S.entity !== "all");
   const onWay = live.filter((b) => ["production", "ready", "in_transit", "at_port"].includes(jOf(b.id).stage));
   const tabs = [["batches", "Batches"], ["stock", "Stock and reorders"], ["duties", "Duties"], ["ship", "Shipping compare"], ["pl", "3PL check"], ["people", "People"]];
   let body = "";
@@ -3153,7 +3157,7 @@ $("periodSel").onchange = () => {
   setPeriod(v);
 };
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
-$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) drawProducts(); };
+$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
 $("refresh").onclick = async () => {
   if (DEMO) return;
   const btn = $("refresh"); btn.disabled = true; btn.textContent = "Refreshing…";
