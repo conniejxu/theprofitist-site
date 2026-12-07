@@ -1605,11 +1605,13 @@ async function drawChannelSales() {
   const rows = chRows(), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
   if (!rows.length) { el.innerHTML = `<div class="s">No sales in the last 90 days.</div>`; return; }
   el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Channel</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Product cost</th><th class="num">Channel fees</th><th class="num">Profit</th><th class="num">Margin</th></tr>
-    ${rows.map((r) => `<tr><td><b>${esc(r.n)}</b><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
+    ${rows.map((r) => `<tr><td><button class="link" data-chorders="${esc(r.n)}" style="font-weight:600">${esc(r.n)} ›</button><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
       <td class="num">${int(r.orders)}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.costAll)}</td>
       <td class="num"><button class="link chfee" data-ch="${esc(r.n)}">${r.feePct ? r.feePct + "%" : "Add"}</button>${r.fee ? `<small>${money(r.fee)}</small>` : ""}</td>
       <td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}</td><td class="num">${r.net ? Math.round(r.profit / r.net * 100) + "%" : "–"}</td></tr>`).join("")}</table></div>
     <div class="note">Last 90 days. Product cost comes from your supplier orders or Shopify's cost per item; it's scaled up where some items have no cost yet. Fees start from typical rates; tap one to set what that channel takes from you (saved on this device). Store overhead and ads aren't split by channel.</div>`;
+  el.querySelectorAll("[data-chorders]").forEach((b) => b.onclick = () => { const since = addDays(today(), -90), n = b.dataset.chorders;
+    openOrders(n, "Orders, last 90 days", PZ.lines.filter((l) => l.day >= since && (l.kind === "sale" || l.kind === "chewy") && (l.kind === "chewy" ? "Chewy" : chName(l.channel)) === n && (S.entity === "all" || S.biz.find((x) => x.id === l.business_id)?.entity_id === S.entity))); });
   el.querySelectorAll(".chfee").forEach((b) => b.onclick = () => { const f = chFees(), v = prompt(`What share does ${b.dataset.ch} keep from each sale? (%)`, f[b.dataset.ch] ?? ""); if (v == null) return; const n = Number(v); if (v.trim() === "") delete f[b.dataset.ch]; else if (Number.isFinite(n) && n >= 0 && n < 100) f[b.dataset.ch] = n; localStorage.setItem(CH_FEES, JSON.stringify(f)); drawChannelSales(); });
 }
 
@@ -2247,7 +2249,8 @@ function drawSpend() {
     const bars = Object.entries(A).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => { const cid = !SP.cat ? PZ.cats.find((c) => c.label === k)?.id : null; return `<div class="r" ${cid ? `data-cat="${cid}" style="cursor:pointer"` : ""}><div class="nm">${esc(k)}</div><div class="bar2"><i style="width:${v / max * 100}%;background:${cid ? C[cid].color : grpColor[SP.grp] ?? "#1F3A2E"}"></i></div><div class="vv">${money(v)}<small>${B[k] ? (v >= B[k] ? "+" : "−") + Math.abs(Math.round((v - B[k]) / B[k] * 100)) + "%" : ""}</small></div></div>`; }).join("");
     const opts = PZ.cats.filter((c) => c.scope === "both" || c.scope === SP.side).map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
     const tx = [...rows].sort((x, y) => y.amount - x.amount).slice(0, 40).map((r) => `<tr><td>${fmtDay(r.day)}</td><td>${esc(r.merchant)}<small style="display:block;color:var(--mute)">${esc([r.biz ? bizName(r.biz) : "", PLAT[r.platform] ?? r.platform ?? ""].filter(Boolean).join(" · "))}</small></td><td>${r.own ? `<select data-eid="${esc(r.id)}">${opts.replace(`value="${r.cat}"`, `value="${r.cat}" selected`)}</select>` : `<small style="color:var(--mute)">${esc(C[r.cat].label)}</small>`}</td><td>${usd(r.amount, 2)}</td></tr>`).join("");
-    D.innerHTML = crumb + `<div class="split">${bars || `<div class="r"><div class="nm">Nothing here</div></div>`}</div><table class="tx">${tx}</table>`;
+    D.innerHTML = crumb + `<div class="split">${bars || `<div class="r"><div class="nm">Nothing here</div></div>`}</div><table class="tx">${tx}</table>${rows.length > 40 ? `<button class="btn ghost" id="sAll" style="margin-top:10px">See all ${int(rows.length)}, with search</button>` : ""}`;
+    if ($("sAll")) $("sAll").onclick = () => openTxList(SP.cat ? C[SP.cat].label : SP.grp, "Spending", rows.map((r) => ({ day: r.day, who: r.merchant || "", amount: -r.amount, catName: C[r.cat]?.label ?? "Other", acct: [r.biz ? bizName(r.biz) : "", PLAT[r.platform] ?? r.platform ?? ""].filter(Boolean).join(" · "), transfer: false })));
     D.querySelectorAll("[data-cat]").forEach((el) => el.onclick = () => { SP.cat = el.dataset.cat; drawSpend(); });
     D.querySelectorAll("[data-c]").forEach((el) => el.onclick = () => { if (el.dataset.c === "top") SP.side = SP.grp = SP.cat = null; else SP.cat = null; drawSpend(); });
     D.querySelectorAll("[data-eid]").forEach((el) => el.onchange = async () => {
@@ -2766,6 +2769,7 @@ function openAcct(id) {
     <label class="f">Name we show<input id="aNick" value="${esc(a.nickname || "")}" placeholder="${esc(a.name)}"></label>
     <label class="f">Belongs to<select id="aEnt">${entOpts(a.entity_id || "personal")}</select></label>
     <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aHide" style="width:auto" ${a.hidden ? "checked" : ""}> Hide this account from totals</label>
+    <button class="btn ghost" id="aTx" data-id="${esc(a.id)}" style="margin-top:14px">See transactions</button>
     <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="aSave" data-id="${esc(a.id)}">Save</button>${a.item_id ? `<button class="btn ghost" id="aRemove" data-item="${esc(a.item_id)}">Remove this connection</button>` : ""}</div><div class="s" id="aMsg" style="margin-top:8px"></div>
     <p class="s" style="margin-top:14px;font-size:12px">Moving an account to a company moves its past and future transactions too. Money between your own accounts counts as a transfer, not spending.</p>`);
 }
@@ -2841,6 +2845,45 @@ function recurring(out) {
   return res.sort((a, b) => b.amount - a.amount);
 }
 const upcoming = (out) => recurring(out).filter((r) => r.next > today() && r.next <= addDays(today(), 30)).sort((a, b) => a.next.localeCompare(b.next));
+// ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
+function allTx() {
+  const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
+  return [...(PZ.exp ?? []).filter((e) => !e.dup_of).map((e) => ({ day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
+    ...(MZ.inc ?? []).map((i) => ({ day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "transfer" ? "Transfer" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
+}
+async function openTxList(title, sub, rows, { transfers = false } = {}) {
+  if (!PZ.loaded) await loadPZ();
+  const st = { q: "", dir: "all", tr: transfers, n: 200 };
+  const draw = () => {
+    const q = st.q.toLowerCase(), list = rows.filter((r) => (st.tr || !r.transfer) && (st.dir === "all" || (st.dir === "in" ? r.amount > 0 : r.amount < 0)) && (!q || `${r.who} ${r.catName} ${r.acct} ${r.day}`.toLowerCase().includes(q))).sort((a, b) => b.day.localeCompare(a.day));
+    const tin = list.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), tout = -list.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0);
+    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} transaction${list.length === 1 ? "" : "s"} · in ${money(tin)} · out ${money(tout)}</div>
+      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.who || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+      ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show ${int(Math.min(200, list.length - st.n))} more</button>` : ""}`;
+    if ($("txMore")) $("txMore").onclick = () => { st.n += 200; draw(); };
+  };
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub)}</div><h3>${esc(title)}</h3></div>${xBtn}</div>
+    <input id="txQ" type="search" placeholder="Search by name, category, account, or date" style="width:100%;margin:10px 0 8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="txDir"><button data-d="all" class="on">All</button><button data-d="in">Money in</button><button data-d="out">Money out</button></div>
+    <label class="chk2"><input type="checkbox" id="txTr" ${st.tr ? "checked" : ""}>Show transfers</label></div><div id="txBody"></div>`);
+  $("txQ").oninput = (e) => { st.q = e.target.value; st.n = 200; draw(); };
+  $("txTr").onchange = (e) => { st.tr = e.target.checked; draw(); };
+  $("txDir").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b) return; st.dir = b.dataset.d; $("txDir").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw(); };
+  draw();
+}
+function openOrders(title, sub, lines) {
+  const o = new Map(); for (const l of lines) { const k = l.business_id + (l.order_no ?? l.day); const x = o.get(k) ?? { day: l.day, store: bizName(l.business_id), order: l.order_no ?? "", channel: l.channel ?? "", items: [], net: 0 }; x.items.push(`${int(Number(l.qty) || 0)} × ${l.product || l.sku || "Item"}`); x.net += Number(l.net) || 0; if (l.day < x.day) x.day = l.day; o.set(k, x); }
+  const all = [...o.values()].sort((a, b) => b.day.localeCompare(a.day)), st = { q: "", n: 150 };
+  const draw = () => { const q = st.q.toLowerCase(), list = all.filter((r) => !q || `${r.order} ${r.store} ${r.channel} ${r.items.join(" ")} ${r.day}`.toLowerCase().includes(q));
+    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} order${list.length === 1 ? "" : "s"} · ${money(list.reduce((s, r) => s + r.net, 0))} net</div>
+      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.order || "Order")} · ${esc(r.store)}<small>${esc(r.items.slice(0, 3).join(", "))}${r.items.length > 3 ? ` and ${r.items.length - 3} more` : ""}</small></td><td class="num">${money(r.net, 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+      ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show more</button>` : ""}`;
+    if ($("txMore")) $("txMore").onclick = () => { st.n += 150; draw(); }; };
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub)}</div><h3>${esc(title)}</h3></div>${xBtn}</div><input id="txQ" type="search" placeholder="Search by order, product, store, or date" style="width:100%;margin:10px 0 8px"><div id="txBody"></div>`);
+  $("txQ").oninput = (e) => { st.q = e.target.value; st.n = 150; draw(); };
+  draw();
+}
+
 function openMonth(k) {
   const { out, inn } = flowRows(), o = out.filter((r) => mKey(r.day) === k), i = inn.filter((r) => mKey(r.day) === k), C = CAT();
   const sum = (rows, key) => { const g = {}; for (const r of rows) g[key(r)] = (g[key(r)] ?? 0) + r.amount; return Object.entries(g).sort((a, b) => b[1] - a[1]); };
@@ -2848,7 +2891,11 @@ function openMonth(k) {
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Cash flow</div><h3>${mName(k, true)}</h3></div>${xBtn}</div>
     <div class="kv" style="margin:12px 0"><div><span class="s">Money in</span><b class="num">${money(ti)}</b></div><div><span class="s">Money out</span><b class="num">${money(to)}</b></div><div><span class="s">Kept</span><b class="num">${sgn(ti - to, money)}</b></div></div>
     <h3 class="mh">Where it came from</h3><table class="mtab">${sum(i, (r) => r.who || r.kind).slice(0, 10).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing came in.</td></tr>`}</table>
-    <h3 class="mh">Where it went</h3><table class="mtab">${sum(o, (r) => C[r.cat]?.label ?? "Other").slice(0, 12).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing went out.</td></tr>`}</table>`);
+    <h3 class="mh">Where it went</h3><table class="mtab">${sum(o, (r) => C[r.cat]?.label ?? "Other").slice(0, 12).map(([w, v]) => `<tr data-txcat="${esc(w)}" style="cursor:pointer"><td>${esc(w)} <span class="s">›</span></td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing went out.</td></tr>`}</table>
+    <button class="btn ghost" id="txAll" style="margin-top:12px">See every transaction</button>`);
+  const mrows = () => allTx().filter((r) => mKey(r.day) === k && inWho(r.ent || "personal"));
+  $("txAll").onclick = () => openTxList(mName(k, true), "Cash flow", mrows());
+  document.querySelectorAll("#ev [data-txcat]").forEach((el) => el.onclick = () => openTxList(el.dataset.txcat, mName(k, true), mrows().filter((r) => r.catName === el.dataset.txcat && r.amount < 0)));
 }
 
 // ---- investments ----
@@ -2948,6 +2995,7 @@ document.addEventListener("click", (e) => {
   const ac = t.closest("[data-acct]"); if (ac) return openAcct(ac.dataset.acct);
   if (t.id === "aSave") return saveAcct(t.dataset.id);
   if (t.id === "aRemove") return removeConn(t);
+  if (t.id === "aTx") { const a = MZ.accts.find((x) => x.id === t.dataset.id); return openTxList(a?.nickname || a?.name || "Account", a?.institution || "Account", allTx().filter((r) => r.account_id === t.dataset.id), { transfers: true }); }
   const mo = t.closest("[data-month]"); if (mo) return openMonth(mo.dataset.month);
   const pa = t.closest("[data-pat]"); if (pa) return openPattern(pa.dataset.pat);
 });
