@@ -3230,8 +3230,11 @@ $("refresh").onclick = async () => {
   const btn = $("refresh"); btn.disabled = true; btn.textContent = "Refreshing…";
   try {
     const { data: { session } } = await sb.auth.getSession();
-    await fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) });
-    await load(); render();
+    await Promise.all([
+      fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }),
+      MZ.accts.length ? sb.functions.invoke("profitist-plaid", { body: { action: "sync" } }).catch(() => null) : null]);
+    MZ.loaded = false; PZ.loaded = false;
+    await load(); render(); if (document.querySelector(".view.on")?.dataset.view === "finances") drawMoney();
   } finally { btn.disabled = false; btn.textContent = "Refresh now"; }
 };
 $("addCost").onsubmit = async (e) => {
