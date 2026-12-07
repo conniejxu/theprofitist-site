@@ -2757,7 +2757,7 @@ function openAcct(id) {
     <label class="f">Name we show<input id="aNick" value="${esc(a.nickname || "")}" placeholder="${esc(a.name)}"></label>
     <label class="f">Belongs to<select id="aEnt">${entOpts(a.entity_id || "personal")}</select></label>
     <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aHide" style="width:auto" ${a.hidden ? "checked" : ""}> Hide this account from totals</label>
-    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="aSave" data-id="${esc(a.id)}">Save</button></div>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="aSave" data-id="${esc(a.id)}">Save</button>${a.item_id ? `<button class="btn ghost" id="aRemove" data-item="${esc(a.item_id)}">Remove this connection</button>` : ""}</div><div class="s" id="aMsg" style="margin-top:8px"></div>
     <p class="s" style="margin-top:14px;font-size:12px">Moving an account to a company moves its past and future transactions too. Money between your own accounts counts as a transfer, not spending.</p>`);
 }
 async function saveAcct(id) {
@@ -2765,6 +2765,13 @@ async function saveAcct(id) {
   if (!DEMO) { const { error } = await sb.from("profitist_accounts").update(patch).eq("id", id); if (error) { alertMsg(error.message); return; }
     if (patch.entity_id !== a.entity_id) { await sb.from("profitist_expenses").update({ entity_id: patch.entity_id }).eq("account_id", id); await sb.from("profitist_income").update({ entity_id: patch.entity_id }).eq("account_id", id); PZ.loaded = false; } }
   Object.assign(a, patch); closeEv(); drawMoney();
+}
+async function removeConn(btn) {
+  const item = btn.dataset.item, n = MZ.accts.filter((x) => x.item_id === item), inst = n[0]?.institution || "this bank";
+  if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = `Yes, remove ${inst}`; $("aMsg").textContent = `This disconnects ${inst} and removes ${n.length === 1 ? "its account" : `its ${n.length} accounts`} and their transactions here. Your bank account itself isn't touched, and you can connect it again any time.`; return; }
+  btn.disabled = true; $("aMsg").textContent = "Removing…";
+  if (!DEMO) { const { data, error } = await sb.functions.invoke("profitist-plaid", { body: { action: "remove", item_id: item } }); if (error || data?.error) { btn.disabled = false; $("aMsg").textContent = data?.error || "Couldn't remove it. Try again in a moment."; return; } }
+  MZ.accts = MZ.accts.filter((x) => x.item_id !== item); if (MZ.items) MZ.items = MZ.items.filter((x) => x.item_id !== item); PZ.loaded = false; closeEv(); drawMoney(); alertMsg(`Removed ${inst}.`);
 }
 const alertMsg = (t) => { const m = $("mMsg"); if (m) m.textContent = t; };
 let plaidJs;
@@ -2931,6 +2938,7 @@ document.addEventListener("click", (e) => {
   const rl = t.closest("[data-relink]"); if (rl) return connectBank(rl.dataset.relink);
   const ac = t.closest("[data-acct]"); if (ac) return openAcct(ac.dataset.acct);
   if (t.id === "aSave") return saveAcct(t.dataset.id);
+  if (t.id === "aRemove") return removeConn(t);
   const mo = t.closest("[data-month]"); if (mo) return openMonth(mo.dataset.month);
   const pa = t.closest("[data-pat]"); if (pa) return openPattern(pa.dataset.pat);
 });
