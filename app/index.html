@@ -4398,6 +4398,22 @@ function noStrag(root) {
 }
 new MutationObserver((ms) => { for (const m of ms) for (const nd of m.addedNodes) if (nd.nodeType === 1) noStrag(nd); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("DOMContentLoaded", () => noStrag(document.body));
+// no orphan gaps (Connie's standing rule): when a tile grid's last row is short, the last tile stretches to fill it
+const GAP_SEL = ".kpis,.grid,.biz .stats,.rep .sum,.fgrid,.ev .kv,.mpat,.mpgrid,.chgrid,.hkpis,.pies,.two";
+function fillGaps() {
+  for (const el of document.querySelectorAll("[data-gapfix]")) { el.style.gridColumn = ""; delete el.dataset.gapfix; }
+  for (const g of document.querySelectorAll(GAP_SEL)) {
+    const cs = getComputedStyle(g); if (cs.display !== "grid") continue;
+    const cols = cs.gridTemplateColumns.split(" ").filter((t) => t && t !== "none").length;
+    const kids = [...g.children].filter((c) => getComputedStyle(c).display !== "none" && !c.style.gridColumn);
+    if (cols < 2 || kids.length <= cols) continue;
+    const rem = kids.length % cols; if (!rem) continue;
+    const last = kids.at(-1); last.style.gridColumn = `span ${cols - rem + 1}`; last.dataset.gapfix = "1";
+  }
+}
+let gapTick = 0; const gapSoon = () => { if (!gapTick) gapTick = requestAnimationFrame(() => { gapTick = 0; fillGaps(); }); };
+new MutationObserver(gapSoon).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+addEventListener("resize", gapSoon); document.addEventListener("DOMContentLoaded", gapSoon);
 function tipAt(el, e) { TIP.innerHTML = el.dataset.tip.split("\n").map((l, i) => i ? `<div>${esc(l)}</div>` : `<b>${esc(l)}</b>`).join(""); TIP.classList.remove("hide");
   const r = TIP.getBoundingClientRect(), x = Math.min(window.innerWidth - r.width - 8, Math.max(8, e.clientX + 14)), yy = e.clientY - r.height - 12 < 8 ? e.clientY + 16 : e.clientY - r.height - 12; TIP.style.left = x + "px"; TIP.style.top = yy + "px";
   document.querySelectorAll(".hit.on").forEach((h) => h !== el && h.classList.remove("on")); el.classList.add("on"); }
