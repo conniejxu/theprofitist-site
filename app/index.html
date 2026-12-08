@@ -1300,6 +1300,13 @@ async function pageAll(build, max = 20) {
   for (let p = 0; p < max; p++) { const { data, error } = await build().range(p * 1000, p * 1000 + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; }
   return out;
 }
+let HOME_WS;
+async function homeWs() {
+  if (HOME_WS !== undefined) return HOME_WS;
+  const r = await sb.rpc("stockist_home");
+  HOME_WS = r.error ? null : r.data ?? null;
+  return HOME_WS;
+}
 async function loadPZ(force) {
   if (PZ.loaded && !force) return;
   if (DEMO) { demoPZ(); PZ.loaded = true; return; }
@@ -1314,7 +1321,12 @@ async function loadPZ(force) {
     pageAll(() => sb.from("profitist_expenses").select("*").gte("day", addDays(today(), -800)).order("day")),
     sb.from("profitist_categories").select("*").order("sort").then((r) => r.data ?? []),
     sb.from("profitist_category_rules").select("*").order("priority").then((r) => r.data ?? [])]);
-  Object.assign(PZ, { prods, lines, purch, plines, adj, checks, exp, rules, loaded: true });
+  // The Stockist shares these tables: keep only the home workspace (her own business) here.
+  const ws = await homeWs();
+  const mine = (r) => !ws || !("workspace_id" in r) || r.workspace_id === ws;
+  const prods2 = prods.filter(mine), purch2 = purch.filter(mine);
+  const pid = new Set(prods2.map((x) => x.id)), bid = new Set(purch2.map((x) => x.id));
+  Object.assign(PZ, { prods: prods2, lines, purch: purch2, plines: plines.filter((l) => bid.has(l.purchase_id)), adj: adj.filter((x) => !x.product_id || pid.has(x.product_id)), checks: checks.filter((x) => !x.product_id || pid.has(x.product_id)), exp, rules, loaded: true });
   if (cats.length) PZ.cats = cats;
 }
 
@@ -2008,7 +2020,9 @@ async function loadJZ(force) {
   if (DEMO) { demoJZ(); JZ.loaded = true; return; }
   const q = (t, o) => { let x = sb.from(t).select("*"); if (o) x = x.order(o, { ascending: false }); return x.then((r) => r.data ?? []); };
   const [j, ev, partners, quotes, hts, layers] = await Promise.all([q("profitist_journey"), q("profitist_journey_events", "at"), q("profitist_partners"), q("profitist_freight_quotes", "quoted_on"), q("profitist_hts"), q("profitist_duty_layers")]);
-  Object.assign(JZ, { j, ev, partners, quotes, hts, layers, loaded: true });
+  const ws = await homeWs(), mine = (r) => !ws || !("workspace_id" in r) || r.workspace_id == null || r.workspace_id === ws;
+  const bid = new Set(PZ.purch.map((x) => x.id)), pid = new Set(PZ.prods.map((x) => x.id));
+  Object.assign(JZ, { j: j.filter((x) => bid.has(x.purchase_id)), ev: ev.filter((x) => bid.has(x.purchase_id)), partners: partners.filter(mine), quotes: quotes.filter(mine), hts: hts.filter((x) => !x.product_id || pid.has(x.product_id)), layers: layers.filter(mine), loaded: true });
 }
 function demoJZ() {
   const t = today(), b = PZ.purch;
