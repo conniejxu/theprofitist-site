@@ -50,6 +50,12 @@ main{padding:20px}
 .demo{background:#FFF4DC;border:1px solid #EBD9AE;color:#6B5420;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:16px}
 /* kpis */
 .sofar{margin:8px 2px 0;font-size:13px;color:var(--mute)}
+.note,.s,.sofar,.evsum,p,small,h2 small,.empty{text-wrap:balance}
+.pbname{font:inherit;color:inherit;text-align:left;padding:0;text-decoration:underline;text-decoration-color:#CFC6B5;text-underline-offset:3px}.pbname:hover{text-decoration-color:currentColor}
+.mathlink{text-decoration:underline dotted;text-underline-offset:3px}.owc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}.owc .txh .num{margin-left:auto;font-weight:600}.mtab tr.tot td{border-top:1px solid var(--ink);border-bottom:0}.owact{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px}.owact input{width:auto}.owleft{margin:4px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
+.txd{border-top:1px solid var(--line);padding:12px 0}.txh{display:flex;gap:8px;align-items:baseline}.txh .num{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.txraw{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-word;color:var(--ink)}
+.txkv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:13px}.txkv dt{color:var(--mute)}.txkv dd{margin:0;word-break:break-word}
 .legend i.part{background:var(--ink);opacity:.3}
 .legend i.pace{background:transparent;border:1.5px dashed var(--ink);opacity:.8}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -82,7 +88,7 @@ section>h2 small{font:500 12px Inter,sans-serif;color:var(--mute)}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:1px}
 .spark{height:36px;width:100%}
 .entity{margin-top:18px}
-.entity h3{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.entity h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
 /* lists */
 .rows{display:grid;gap:0}
 .rows .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
@@ -147,7 +153,7 @@ section>h2{flex-wrap:wrap}section>h2>span:first-child{white-space:nowrap}
 }
 .why .line{padding:10px 0;border-top:1px solid var(--line);font-size:15px}.why .line:first-child{border-top:0;padding-top:2px}.why .line b{font-weight:600}
 .im .imctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
-.im h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 2px}
+.im h4{font-size:12.5px;font-weight:600;color:var(--mute);margin:16px 0 2px}
 .imr{padding:12px 0;border-top:1px solid var(--line)}.im h4+.imr{border-top:0}
 .imr .t{font-size:15px;line-height:1.45}.imr .t .s{color:var(--mute);font-size:13px}
 .imr .m{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--mute)}.imr .m .chipS{margin-left:0}
@@ -160,7 +166,7 @@ section>h2{flex-wrap:wrap}section>h2>span:first-child{white-space:nowrap}
 .tax .ctl2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
 .tax table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.tax th{font-size:12px;color:var(--mute);font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tax td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}.tax th:first-child,.tax td:first-child{text-align:left;padding-left:0;white-space:normal}
-.tax tr.sub td{color:var(--mute);font-size:13px}.tax tr.tot td{font-weight:600;border-top:2px solid var(--ink)}.tax tr.grp td{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:16px}
+.tax tr.sub td{color:var(--mute);font-size:13px}.tax tr.tot td{font-weight:600;border-top:2px solid var(--ink)}.tax tr.grp td{font-size:12.5px;font-weight:600;color:var(--mute);padding-top:16px}
 .tax .note{font-size:12px;color:var(--mute);margin-top:10px}.tax .tw{overflow-x:auto}
 /* products, inventory, spending */
 .ctl3{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ctl3 .sp{flex:1}.ctl3 .btn{padding:7px 14px;font-size:13px}
@@ -183,7 +189,7 @@ section>h2{flex-wrap:wrap}section>h2>span:first-child{white-space:nowrap}
 .mn .mtop{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}.mn .l{font-size:12px;color:var(--mute);font-weight:500}.mn .big{font-family:"Instrument Serif",Georgia,serif;font-size:40px;line-height:1.05}.mn .s{font-size:13px;color:var(--mute)}
 .mn .mkv{display:flex;gap:10px;flex-wrap:wrap}.mn .mkv div{background:var(--bg);border-radius:12px;padding:9px 13px;min-width:120px}.mn .mkv span{display:block;font-size:11.5px;color:var(--mute)}.mn .mkv b{font-weight:600;font-variant-numeric:tabular-nums}
 .mline{width:100%;height:auto;margin-top:12px}.mline text{font-size:11px;fill:var(--mute);font-family:Inter,sans-serif}
-.mgrp{margin-top:16px}.mgrp h3{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:6px}.mkind{font-size:11.5px;color:var(--mute);margin:10px 0 2px}
+.mgrp{margin-top:16px}.mgrp h3{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:6px}.mkind{font-size:11.5px;color:var(--mute);margin:10px 0 2px}
 .macct{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:8px 4px;border-radius:10px;cursor:pointer;text-align:left;color:var(--ink);font-size:14px}.macct:hover{background:var(--bg)}.macct small{display:block;color:var(--mute);font-size:12px}.macct b{font-weight:500}.macct span b{font-weight:600}
 .mcon{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.mwarn{margin-top:12px;background:#F6EBD6;color:#8A5A12;border-radius:10px;padding:9px 12px;font-size:13px}
 .mn .note{font-size:12px;color:var(--mute);margin-top:10px}.mn .empty{font-size:13px;color:var(--mute);padding:8px 0}.mn .down{color:var(--down)}.mn .up{color:var(--up)}
@@ -205,7 +211,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .lockb{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:13px}
 .lockb b{font-weight:600}
 .tt .step{margin-top:22px}.tt .step:first-child{margin-top:4px}
-.tt .sh{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.tt .sh{font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}
 .tt .sd{font-size:13px;color:var(--mute);margin-bottom:6px}
 .tt .q{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
 .tt .q:first-of-type{border-top:0}
@@ -236,7 +242,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ev h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:28px;line-height:1.1}
 .ev .evtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .ev .evsum{font-size:14px;color:var(--mute);margin:6px 0 14px}
-.ev h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 6px}
+.ev h4{font-size:12.5px;font-weight:600;color:var(--mute);margin:20px 0 6px}
 .ev table{width:100%;border-collapse:collapse;font-size:13px}.ev td,.ev th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ev th{font-size:11.5px;color:var(--mute);font-weight:500}.ev td:first-child,.ev th:first-child{text-align:left;padding-left:0}
 .ev .tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
@@ -493,7 +499,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
     </section>
 
     <section><h2>Layout</h2><div class="card rows"><div class="r"><div>Numbers, chart, and cards<div class="s">Your choices are saved on this device.</div></div><button class="btn ghost" id="resetLayout" style="padding:7px 14px;font-size:13px">Reset to default</button></div></div></section>
-    <div class="foot">Read-only: The Profitist reads your platforms and never changes anything in them.<br><a href="#" id="out" style="color:inherit;display:inline-block;margin-top:8px">Sign out</a></div>
+    <div class="foot">The Profitist reads your platforms. It only changes something when you tap to, like updating a stock count.<br><a href="#" id="out" style="color:inherit;display:inline-block;margin-top:8px">Sign out</a></div>
     </div>
   </main>
 </div>
@@ -506,7 +512,7 @@ const FN = SB + "/functions/v1/profitist-sync";
 const DEMO = new URLSearchParams(location.search).has("demo");
 const sb = createClient(SB, KEY, { auth: { persistSession: true } });
 const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (t) => String(t ?? "").replace(/\s*(?:[-–—\/·|,]\s*)?\bDefault Title\b/gi, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let PRIV = localStorage.getItem("pf.priv") === "1";
 const usd = (n, d = 0) => PRIV ? (n < 0 ? "−" : "") + "$•••" : (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => Math.abs(n) >= 1000 ? usd(n) : usd(n, Math.abs(n) < 100 && n % 1 ? 2 : 0);
@@ -2988,15 +2994,30 @@ const PB_OUT = [
 ];
 const PB_IN = [[/the ?real ?real|ebay|poshmark|mercari|depop|vinted|grailed|tradesy/, "Resale site payout", true], [/shopify|stripe|square|faire|etsy|amazon|paypal transfer/, "Store or marketplace payout", false]];
 const pbSkip = () => { try { return JSON.parse(localStorage.getItem("pf.pbSkip") || "{}"); } catch { return {}; } };
+// bank names as people say them: "AMAZON.C9LYJSWBU PAYMENTS 4FKKUQ CCD ID: 321" -> "Amazon payments"; raw text stays in the detail view
+const KEEP_UP = new Set(["LLC", "USA", "US", "ATM", "ACH", "IRS", "CVS", "UPS", "USPS", "DHL", "HSA", "TV", "PPD", "BP", "AT&T", "H&M", "IKEA", "DSW", "TJ"]);
+function niceName(raw) {
+  let t = String(raw ?? "").trim(); if (!t) return "";
+  const from = t.match(/\bFROM:\s*(.+?)\s+(?:REF|INFO|IID|TRN|BREF):/i), co = t.match(/ORIG CO NAME:\s*(.+?)\s+(?:ORIG ID|DESC|CO ENTRY|SEC|TRACE|IND)\b/i);
+  if (from) return niceName(from[1]) + (/transfer/i.test(t) ? " transfer" : ""); if (co) return niceName(co[1]);
+  t = t.replace(/^(?:TST|SQ|SP|PY|DD|PAYPAL|POS|ACH)\s*\*\s*/i, "");
+  t = t.replace(/\b(?:PPD|CCD|WEB|TEL|CTX|ARC|POS)\s*ID:?\s*\S+/gi, " ").replace(/\b(?:REF|TRN|BREF|IID|INFO|RECD|ID)\s*[:#]\s*\S*/gi, " ")
+    .replace(/\*\s*[A-Z0-9]{5,}\b/gi, " ").replace(/\.C[A-Z0-9]{8,}\b/g, "").replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{8,}\b/g, " ").replace(/#\s*\d+/g, " ").replace(/\s{2,}/g, " ").replace(/[\s*#:-]+$/, "").trim();
+  if (!t) return String(raw).trim();
+  const letters = t.replace(/[^A-Za-z]/g, ""), upper = letters && letters === letters.toUpperCase();
+  if (upper) t = t.toLowerCase().split(" ").map((w, i) => KEEP_UP.has(w.toUpperCase()) ? w.toUpperCase() : i && /^(of|and|the|for|to|at|in|on)$/.test(w) ? w : w.replace(/^[a-z]/, (c) => c.toUpperCase())).join(" ");
+  return t.replace(/\bMktpl?\b/gi, "Marketplace");
+}
 function pbItems() {
   const personal = new Set(S.ents.filter((e) => e.kind === "personal").map((e) => e.id)), skip = { ...pbSkip(), ...Object.fromEntries((RV.rows ?? []).map((r) => [r.key, 1])) }, ent = (id) => S.ents.find((e) => e.id === id);
   const items = [];
   for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
-  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "refund" || i.kind === "personal_sale" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
+  const cardAcct = new Set((MZ.accts ?? []).filter((a) => a.type === "credit").map((a) => a.id));
+  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "refund" || i.kind === "personal_sale" || cardAcct.has(i.account_id) || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: /faire|etsy|shopify|amazon/.test(t) ? "fur_elise" : null, cat: null, resale: hit[2], why: hit[1] + (hit[2] ? ". If it's your own used things, it's a personal sale." : ". Store money usually belongs to the company that owns the store.") }); }
   // group repeats of the same merchant so a subscription shows once
-  const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
+  const g = new Map(); for (const it of items) { const k = it.kind + "|" + niceName(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16) + "|" + (it.row.account_id ?? ""); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
   return [...g.values()].sort((a, b) => b.total - a.total);
 }
 // reviews she made, kept in profitist_reviews so they show under Recently reviewed and All past, each with Undo
@@ -3043,15 +3064,17 @@ function drawPB() {
   if (tab !== "todo") {
     const gs = tab === "recent" ? recent : past;
     el.innerHTML = seg + (gs.length ? `<div class="s" style="margin-bottom:8px">${tab === "recent" ? "What you decided in the last 14 days." : "Every decision you've made here."} Undo puts the transaction back the way it was and returns it to To review.</div>
-      <table class="mtab">${gs.slice(0, 300).map((g, n) => `<tr><td><b>${esc(g.who || "No description")}</b> <span class="pill ${g.decision === "moved" ? "ok" : g.decision === "personal_sale" ? "mid" : ""}">${esc(DECIDE(g))}</span><small>${g.rows.length > 1 ? `${g.rows.length} transactions, ${fmtDay(g.first)} to ${fmtDay(g.last)}` : g.first ? fmtDay(g.first) : ""} · decided ${esc(when(g))}</small></td><td class="num">${money(g.total, 2)}</td><td style="text-align:right"><button class="link" data-pbundo="${n}">Undo</button></td></tr>`).join("")}</table>` : `<div class="s">${tab === "recent" ? "Nothing reviewed in the last 14 days." : "No reviews yet."}</div>`);
+      <table class="mtab">${gs.slice(0, 300).map((g, n) => `<tr><td><button class="link pbname" data-pbpast="${n}" title="See each transaction"><b>${esc(niceName(g.who) || "No description")}</b></button> <span class="pill ${g.decision === "moved" ? "ok" : g.decision === "personal_sale" ? "mid" : ""}">${esc(DECIDE(g))}</span><small>${g.rows.length > 1 ? `${g.rows.length} transactions, ${fmtDay(g.first)} to ${fmtDay(g.last)}` : g.first ? fmtDay(g.first) : ""} · decided ${esc(when(g))}</small></td><td class="num">${money(g.total, 2)}</td><td style="text-align:right"><button class="link" data-pbundo="${n}">Undo</button></td></tr>`).join("")}</table>` : `<div class="s">${tab === "recent" ? "Nothing reviewed in the last 14 days." : "No reviews yet."}</div>`);
+    el.querySelectorAll("[data-pbpast]").forEach((b) => b.onclick = () => { const g = gs[+b.dataset.pbpast], rows = g.rows.map((r) => (r.tbl === "profitist_income" ? MZ.inc : PZ.exp)?.find((z) => String(z.id) === String(r.row_id))).filter(Boolean); openTxDetail(niceName(g.who) || "No description", DECIDE(g), rows, g.rows[0]?.tbl === "profitist_income" ? "in" : "out"); });
     el.querySelectorAll("[data-pbundo]").forEach((b) => b.onclick = async () => { const g = gs[+b.dataset.pbundo]; b.disabled = true; b.textContent = "Undoing…"; try { await pbUndo(g); toast(`Put back ${g.rows.length > 1 ? `${g.rows.length} from ${g.who}` : g.who} for review`); } catch (e) { toast(`Couldn't undo: ${e.message}`); } drawPB(); drawFlow(); });
   } else {
     el.innerHTML = seg + (list.length ? `<div class="s" style="margin-bottom:8px">${int(list.length)} to review. Moving one files it under that company as paid personally, so it counts in that company's profit and taxes. Reimburse yourself or record it as an owner contribution.</div>
-    <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Money in</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
+    <table class="mtab">${list.map((x, n) => `<tr><td><button class="link pbname" data-pbinfo="${n}" title="See each transaction"><b>${esc(niceName(x.who) || "No description")}</b></button> ${x.kind === "in" ? `<span class="pill">Money in</span>` : ""}<small>${esc(x.why)} · ${esc(acctName(x.row.account_id))}${acctName(x.row.account_id) ? " · " : ""}${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
       <td class="num">${x.kind === "in" ? "+" : ""}${money(x.total, 2)}</td>
       <td style="text-align:right;white-space:nowrap"><label class="ppill"><select data-pbto="${n}" aria-label="Company">${bizEnts.map((e) => `<option value="${esc(e.id)}" ${e.id === x.to ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>
         <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move${x.rows.length > 1 ? ` ${x.rows.length}` : ""}</button> ${x.kind === "in" && x.resale ? `<button class="link" data-pbsale="${n}">Personal sale</button> ` : ""}<button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
     <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>` : `<div class="s">Nothing to review. New ones show up here after each bank sync.</div>`);
+    el.querySelectorAll("[data-pbinfo]").forEach((b) => b.onclick = () => { const x = list[+b.dataset.pbinfo]; openTxDetail(niceName(x.who) || "No description", x.why, x.rows.map((r) => r.row), x.kind); });
     const run = async (b, x, decision, to, msg) => { b.disabled = true; try { await pbDecide(x, decision, to); toast(msg, "Undo", () => undoStep()); } catch (e) { $("pbMsg").textContent = e.message; b.disabled = false; return false; } return true; };
     el.querySelectorAll("[data-pbsale]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbsale]; if (await run(b, x, "personal_sale", null, `Marked ${x.rows.length} as Personal sale`)) { drawPB(); drawFlow(); } });
     el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbskip]; if (await run(b, x, "not_business", null, `Marked ${x.rows.length > 1 ? `${x.rows.length} from ${x.who}` : x.who} as not business`)) drawPB(); });
@@ -3065,11 +3088,34 @@ function drawPB() {
   $("pbTabs").onclick = (e) => { const b = e.target.closest("[data-pbt]"); if (!b) return; RV.tab = b.dataset.pbt; drawPB(); };
 }
 
+// one row's transactions, each with the account and the bank's own description (Connie Dec 8: "tap or click on them for more detailed info")
+function acctName(id) { const a = (MZ.accts ?? []).find((z) => z.id === id); return a ? `${a.nickname || a.name}${a.institution ? ", " + a.institution : ""}${a.mask ? " ··" + a.mask : ""}` : ""; }
+const CHANNEL = { online: "Online", "in store": "In store", other: "" };
+function openTxDetail(title, sub, rows, kind) {
+  const list = [...rows].sort((a, b) => String(b.day).localeCompare(String(a.day))), tot = list.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const accts = [...new Set(list.map((r) => acctName(r.account_id)).filter(Boolean))];
+  const fmtCat = (c) => String(c || "").toLowerCase().replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase());
+  const one = (r) => { const b = r.bank ?? {}, raw = b.original || b.name || r.payer || r.merchant || "", extra = [];
+    if (b.merchant && niceName(b.merchant) !== niceName(raw)) extra.push(["Merchant", b.merchant]);
+    for (const c of b.counterparties ?? []) extra.push([c.type === "financial_institution" ? "Through" : "From or to", c.name + (c.website ? ` (${c.website})` : "")]);
+    if (b.ref) extra.push(["Reference", b.ref]); if (b.check) extra.push(["Check", "#" + b.check]); if (b.method) extra.push(["Method", b.method]);
+    if (b.payer) extra.push(["Payer", b.payer]); if (b.payee) extra.push(["Payee", b.payee]); if (CHANNEL[b.channel]) extra.push(["Channel", CHANNEL[b.channel]]);
+    if (b.category) extra.push(["Bank's category", fmtCat(b.category)]); if (b.authorized && b.authorized !== r.day) extra.push(["Authorized", fmtDay(b.authorized)]);
+    if (r.note) extra.push(["Note", r.note]); if (r.kind) extra.push(["Filed as", { payout: "Payout", refund: "Refund", transfer: "Transfer", personal_sale: "Personal sale", salary: "Salary", other: "Other income", interest: "Interest", dividend: "Dividend" }[r.kind] ?? r.kind]);
+    return `<div class="txd"><div class="txh"><b>${fmtDay(r.day)}</b>${b.pending || r.pending ? ` <span class="pill">Pending</span>` : ""}<span class="num ${kind === "in" ? "up" : ""}">${kind === "in" ? "+" : "−"}${money(Math.abs(Number(r.amount)), 2)}</span></div>
+      <div class="s" style="margin:2px 0 6px">${esc(acctName(r.account_id) || "Account not linked")}</div>
+      <div class="txraw" title="Exactly as the bank sent it">${raw ? esc(raw) : `<span class="s">The bank sent no description.</span>`}</div>
+      ${extra.length ? `<dl class="txkv">${extra.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</div>`; };
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub || "")}</div><h3>${esc(title)}</h3><div class="evsum">${int(list.length)} transaction${list.length === 1 ? "" : "s"}${list.length ? `, ${fmtDay(list.at(-1).day)} to ${fmtDay(list[0].day)}` : ""} · ${kind === "in" ? "+" : ""}${money(tot, 2)}${accts.length ? ` · ${esc(accts.join("; "))}` : ""}</div></div>${xBtn}</div>
+    <div class="note" style="margin:6px 0 10px">The gray box under each one is the description exactly as your bank sent it, with any reference or memo it included.</div>
+    ${list.slice(0, 300).map(one).join("")}${list.length > 300 ? `<div class="s">Showing the newest 300.</div>` : ""}`);
+}
+
 // ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
 function allTx() {
   const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
-  return [...(PZ.exp ?? []).filter((e) => !e.dup_of || String(e.dup_of).startsWith("refund:")).map((e) => ({ refunded: String(e.dup_of ?? "").startsWith("refund:"), day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
-    ...(MZ.inc ?? []).map((i) => ({ refunded: i.kind === "refund", day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "refund" ? (i.note || "Refund") : i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
+  return [...(PZ.exp ?? []).filter((e) => !e.dup_of || String(e.dup_of).startsWith("refund:")).map((e) => ({ refunded: String(e.dup_of ?? "").startsWith("refund:"), day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer", src: e, dir: "out" })),
+    ...(MZ.inc ?? []).map((i) => ({ refunded: i.kind === "refund", day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "refund" ? (i.note || "Refund") : i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer", src: i, dir: "in" }))];
 }
 async function openTxList(title, sub, rows, { transfers = false } = {}) {
   if (!PZ.loaded) await loadPZ();
@@ -3078,9 +3124,10 @@ async function openTxList(title, sub, rows, { transfers = false } = {}) {
     const q = st.q.toLowerCase(), list = rows.filter((r) => (st.tr || !r.transfer) && (st.dir === "all" || (st.dir === "in" ? r.amount > 0 : r.amount < 0)) && (!q || `${r.who} ${r.catName} ${r.acct} ${r.day}`.toLowerCase().includes(q))).sort((a, b) => b.day.localeCompare(a.day));
     const tin = list.filter((r) => r.amount > 0 && !r.refunded).reduce((s, r) => s + r.amount, 0), tout = -list.filter((r) => r.amount < 0 && !r.refunded).reduce((s, r) => s + r.amount, 0), nRf = list.filter((r) => r.refunded && r.amount < 0).length;
     $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} transaction${list.length === 1 ? "" : "s"} · in ${money(tin)} · out ${money(tout)}${nRf ? ` · ${nRf} refunded, not counted` : ""}</div>
-      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.who || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}${r.refunded ? ` <span class="pill ok">Refunded</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.refunded ? "rfd" : r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+      <table class="mtab">${list.slice(0, st.n).map((r, n) => `<tr data-txi="${n}" style="cursor:pointer" title="See the bank's details"><td class="dt">${fmtDay(r.day)}</td><td>${esc(niceName(r.who) || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}${r.refunded ? ` <span class="pill ok">Refunded</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.refunded ? "rfd" : r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
       ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show ${int(Math.min(200, list.length - st.n))} more</button>` : ""}`;
     if ($("txMore")) $("txMore").onclick = () => { st.n += 200; draw(); };
+    $("txBody").querySelectorAll("[data-txi]").forEach((tr) => tr.onclick = () => { const r = list[+tr.dataset.txi]; if (!r?.src) return; const back = () => openTxList(title, sub, rows, { transfers: st.tr }); openTxDetail(niceName(r.who) || "No description", r.catName, [r.src], r.dir); const x = $("ev").querySelector(".evtop"); if (x) x.insertAdjacentHTML("afterend", `<button class="link" id="txBack" style="margin:4px 0">← Back to the list</button>`); $("txBack").onclick = back; });
   };
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub)}</div><h3>${esc(title)}</h3></div>${xBtn}</div>
     <input id="txQ" type="search" placeholder="Search by name, category, account, or date" style="width:100%;margin:10px 0 8px">
@@ -3700,9 +3747,48 @@ function homeWorks() {
       <td class="num" data-l="Put in">${v.invested != null ? money(Number(v.invested)) : "—"}<small>${[mc ? money(mc) + "/mo" : "", v.hours_week != null ? v.hours_week + " h/wk" : ""].filter(Boolean).join(" · ")}</small></td>
       <td style="min-width:150px" data-l="Next 12 months">${bar}</td><td data-l="When it may pay off"><small style="font-size:12.5px;color:var(--ink)">${esc(pay)}</small></td></tr>`; }).join("");
   $("homeWorks").innerHTML = `<div class="tw"><table class="mtab wtab"><tr><th>Venture</th><th class="num">Last 30 days</th><th class="num">Put in</th><th>Next 12 months</th><th>When it may pay off</th></tr>${rows}
-    ${onOrder.length ? `<tr><td><b>Inventory on the way</b> <span class="pill off">Ordered</span><small>${int(onOrder.length)} supplier order${onOrder.length === 1 ? "" : "s"}</small></td><td class="num">—</td><td class="num" data-l="Put in">${money(orderVal)}</td><td></td><td data-l="When it may pay off"><small style="font-size:12.5px;color:var(--ink)">Pays back as it sells. See Stock journey.</small></td></tr>` : ""}</table></div>
+    ${onOrder.length ? `<tr id="onWayRow" style="cursor:pointer" title="See the math"><td><b>Inventory on the way</b> <span class="pill off">Ordered</span><small>${int(onOrder.length)} supplier order${onOrder.length === 1 ? "" : "s"}${onOrder.some(stale) ? " · one may have arrived" : ""}</small></td><td class="num">—</td><td class="num" data-l="Put in"><span class="mathlink">${money(orderVal)}</span></td><td></td><td data-l="When it may pay off"><small style="font-size:12.5px;color:var(--ink)">Pays back as it sells. See Stock journey.</small></td></tr>` : ""}</table></div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="venAdd" style="padding:7px 14px;font-size:13px">Add a venture</button></div>
     <div class="note">Tap a venture to set what you've put in, monthly costs, your hours, and the 12-month range. Ranges start from the December 2026 estimate. Estimates, not promises.</div>`;
+}
+// Inventory on the way, with the math (Connie Dec 8: "tap into it and see the math behind it and all the orders it encompasses")
+const stale = (p) => p.status === "shipped" && p.ordered_on && p.ordered_on < addDays(today(), -120);
+const PL_KIND = { product: "Goods", sample: "Samples", freight: "Freight", duty: "Duties", packaging: "Packaging", other: "Fees and other" };
+function openOnWay() {
+  const all = PZ.purch ?? [], inc = all.filter((p) => (p.status === "ordered" || p.status === "shipped") && inEnt(p.entity_id));
+  const out = all.filter((p) => !inc.includes(p)), by = (p) => (PZ.plines ?? []).filter((l) => l.purchase_id === p.id);
+  const usdOf = (p, l) => Number(l.amount) * Number(p.fx_to_usd || 1);
+  let grand = 0;
+  const cards = inc.sort((a, b) => String(a.ordered_on).localeCompare(String(b.ordered_on))).map((p) => {
+    const ls = by(p), cur = (p.currency || "USD").toUpperCase(), fx = Number(p.fx_to_usd || 1), g = {};
+    for (const l of ls) { const k = PL_KIND[l.kind] ? l.kind : "other"; (g[k] ??= { orig: 0, usd: 0, n: 0 }); g[k].orig += Number(l.amount); g[k].usd += usdOf(p, l); g[k].n++; }
+    const tot = Object.values(g).reduce((s, x) => s + x.usd, 0); grand += tot;
+    const rows = Object.keys(PL_KIND).filter((k) => g[k]).map((k) => `<tr><td>${PL_KIND[k]}<small>${g[k].n} line${g[k].n === 1 ? "" : "s"}${cur !== "USD" ? ` · ${cur} ${g[k].orig.toLocaleString("en-US", { maximumFractionDigits: 2 })} × ${fx}` : ""}</small></td><td class="num">${money(g[k].usd, 2)}</td></tr>`).join("");
+    const missing = ["freight", "duty"].filter((k) => !g[k]).map((k) => PL_KIND[k].toLowerCase());
+    return `<div class="owc"><div class="txh"><b>${esc(p.supplier || "Supplier")}</b> <span class="pill ${stale(p) ? "mid" : "off"}">${p.status === "shipped" ? "Shipped" : "Ordered"}</span><span class="num">${money(tot, 2)}</span></div>
+      <div class="s" style="margin:2px 0 6px">${p.order_ref ? `Order ${esc(p.order_ref)} · ` : ""}ordered ${p.ordered_on ? fmtDay(p.ordered_on) : "date unknown"} · ${esc(bizName(p.business_id))}</div>
+      <table class="mtab">${rows || `<tr><td class="s">No lines on this order yet.</td></tr>`}<tr class="tot"><td><b>Order total</b></td><td class="num"><b>${money(tot, 2)}</b></td></tr></table>
+      ${missing.length ? `<div class="s" style="margin-top:4px">No ${missing.join(" or ")} recorded on this order.</div>` : ""}
+      ${stale(p) ? `<div class="nudge" style="margin-top:8px;border:1px solid #E9D9B8;border-radius:10px;padding:8px 10px;font-size:13px">Ordered more than 120 days ago and still marked shipped. Has it arrived?</div>` : ""}
+      <div class="owact"><label class="f" style="margin:0">Arrived on<input type="date" data-owday="${esc(p.id)}" value="${today()}"></label><button class="btn" data-owrec="${esc(p.id)}" style="padding:7px 14px;font-size:13px">Mark received</button><button class="link" data-owopen="${esc(p.id)}">Edit order</button></div></div>`; }).join("");
+  const outRec = out.filter((p) => p.status === "received"), outCan = out.filter((p) => p.status === "canceled"), outEnt = out.filter((p) => (p.status === "ordered" || p.status === "shipped") && !inEnt(p.entity_id));
+  const sumOf = (ps) => ps.reduce((s, p) => s + by(p).reduce((a, l) => a + usdOf(p, l), 0), 0);
+  const left = [[outRec, "received, so they're in stock now"], [outCan, "canceled"], [outEnt, "belong to a company outside the one you're viewing"]].filter(([ps]) => ps.length)
+    .map(([ps, why]) => `<li>${int(ps.length)} order${ps.length === 1 ? "" : "s"} (${money(sumOf(ps))}) ${ps.length === 1 ? why.replace("they're", "it's") : why}</li>`).join("");
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">The math</div><h3>Inventory on the way</h3><div class="evsum">${money(grand, 2)} across ${int(inc.length)} supplier order${inc.length === 1 ? "" : "s"} marked ordered or shipped.</div></div>${xBtn}</div>
+    <div class="note" style="margin:6px 0 12px">Each order counts everything recorded on it: goods, samples, freight, duties, packaging, and fees, converted to dollars at the order's rate. It's money already spent that comes back as the stock sells.</div>
+    ${cards}
+    <table class="mtab" style="margin-top:12px">${inc.map((p) => `<tr><td>${esc(p.supplier || "Supplier")}</td><td class="num">${money(by(p).reduce((a, l) => a + usdOf(p, l), 0), 2)}</td></tr>`).join("")}<tr class="tot"><td><b>Inventory on the way</b></td><td class="num"><b>${money(grand, 2)}</b></td></tr></table>
+    ${left ? `<h4>Left out</h4><ul class="owleft">${left}</ul>` : ""}`);
+  $("ev").querySelectorAll("[data-owopen]").forEach((b) => b.onclick = () => openBuy(b.dataset.owopen));
+  $("ev").querySelectorAll("[data-owrec]").forEach((b) => b.onclick = async () => {
+    const id = b.dataset.owrec, p = all.find((x) => x.id === id), day = $("ev").querySelector(`[data-owday="${CSS.escape(id)}"]`).value || today(); b.disabled = true; b.textContent = "Saving…";
+    const err = await saveRow("profitist_purchases", (t) => t.update({ status: "received", received_on: day }).eq("id", id));
+    if (err) { b.disabled = false; b.textContent = "Mark received"; return toast(`Couldn't save: ${err}`); }
+    await saveRow("profitist_journey", (t) => t.update({ stage: "at_warehouse", arrived_on: day }).eq("purchase_id", id).in("stage", ["production", "ready", "in_transit", "at_port"]));
+    Object.assign(p, { status: "received", received_on: day }); const j = (typeof JZ !== "undefined" ? JZ.j : [])?.find((x) => x.purchase_id === id && ["production", "ready", "in_transit", "at_port"].includes(x.stage)); if (j) Object.assign(j, { stage: "at_warehouse", arrived_on: day });
+    toast(`Marked ${p.supplier || "the order"} received`); homeWorks(); (inc.length > 1 ? openOnWay : closeEv)();
+  });
 }
 function openVenture(id) {
   const v = HZ.ven.find((x) => x.id === id) ?? { id: "", name: "", entity_id: S.entity === "all" ? "developist" : S.entity, business_ids: [], kind: "other", stage: "building" };
@@ -3771,7 +3857,7 @@ async function bestLines(from, to, stores) {
   const loadedFrom = addDays(today(), -120);
   if (DEMO || from >= loadedFrom) return PZ.lines.filter((l) => l.day >= from && l.day <= to);
   const key = `${from}|${to}`; if (BEST.cache.has(key)) return BEST.cache.get(key);
-  const rows = await pageAll(() => sb.from("profitist_order_lines").select("business_id,day,kind,sku,net,variant_id,product").in("business_id", stores).gte("day", from).lte("day", to).in("kind", ["sale", "chewy"]).order("day"), 200);
+  const rows = await pageAll(() => sb.from("profitist_order_lines").select("business_id,day,kind,sku,qty,net,variant_id,product").in("business_id", stores).gte("day", from).lte("day", to).in("kind", ["sale", "chewy"]).order("day"), 200);
   BEST.cache.set(key, rows); return rows;
 }
 function vendorOf() {
@@ -3795,8 +3881,22 @@ async function homeBest() {
   const n = prods.length >= 10 ? 5 : 3, list = (rows) => rows.map(([nm, x]) => `<tr><td>${esc(nm)}${who === "all" || who === "vendors" ? `<small>${esc(x.v || "Vendor unknown")}</small>` : ""}</td><td class="num">${money(x.net)}</td></tr>`).join("");
   const span = `${fmtDay(from)} to ${fmtDay(to)}`, tot = prods.reduce((s, [, x]) => s + x.net, 0);
   el.innerHTML = prods.length ? `<div class="s" style="margin:0 0 6px">${esc(span)} · ${int(prods.length)} product${prods.length === 1 ? "" : "s"} sold · ${money(tot)}</div><div class="s" style="margin:0 0 4px"><b>Best sellers</b></div><table class="mtab">${list(prods.slice(0, n))}</table>
-    ${prods.length > n * 2 ? `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b> <span style="font-weight:400">that still sold</span></div><table class="mtab">${list(prods.slice(-n).reverse())}</table>` : ""}
+    ${slowHtml(lines, storeSet, keep, vOf, new Set(prods.slice(0, n).map(([nm]) => nm.toLowerCase())), days, n, who)}
     ${ch.length > 1 ? `<div class="s" style="margin:12px 0 4px"><b>Channels by profit</b></div><table class="mtab">${ch.sort((a, b) => b.profit - a.profit).map((r) => `<tr><td>${esc(r.n)}</td><td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}<small>${r.net ? Math.round(r.profit / r.net * 100) + "% margin" : ""}</small></td></tr>`).join("")}</table>` : ""}` : `<div class="s">No ${who === "own" ? "sales of your brands" : who === "all" ? "store sales" : "vendor sales"} in this period.</div>`;
+}
+// Slowest sellers = slowest to move stock (Connie Dec 8: "not inventory that still sells"): in-stock items, most stock left for how fast they sell
+function slowHtml(lines, storeSet, keep, vOf, bestNames, days, n, who) {
+  const vid = (x) => String(x ?? "").split("/").pop(), pk = new Map(), items = new Map();
+  for (const p of PZ.prods ?? []) { if (!storeSet.has(p.business_id) || p.tracked === false || String(p.status || "ACTIVE").toUpperCase() !== "ACTIVE") continue; if (!keep(p.vendor ?? null)) continue;
+    const k = p.business_id + "|" + p.product_title; const it = items.get(k) ?? { name: p.product_title, biz: p.business_id, v: p.vendor, on: 0, sold: 0 }; it.on += Math.max(0, Number(p.on_hand) || 0); items.set(k, it);
+    if (p.shopify_variant_id) pk.set(vid(p.shopify_variant_id), k); if (p.sku) pk.set(p.business_id + "|" + p.sku, k); }
+  if (![...items.values()].some((it) => it.on > 0)) return `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b></div><div class="s">Stock levels aren't synced yet.</div>`;
+  for (const l of lines) { if (!(l.kind === "sale" || l.kind === "chewy") || !storeSet.has(l.business_id)) continue; const k = pk.get(vid(l.variant_id)) ?? pk.get(l.business_id + "|" + l.sku); if (k && items.has(k)) items.get(k).sold += Number(l.qty) || 1; }
+  const rows = [...items.values()].filter((it) => it.on > 0 && !bestNames.has(String(it.name).toLowerCase())).map((it) => ({ ...it, left: it.sold ? it.on / (it.sold / days) : Infinity }))
+    .sort((a, b) => (a.sold === 0) !== (b.sold === 0) ? (a.sold === 0 ? -1 : 1) : a.sold === 0 ? b.on - a.on : b.left - a.left).slice(0, n);
+  if (!rows.length) return "";
+  const multi = new Set([...items.values()].map((i) => i.biz)).size > 1, fmtLeft = (d) => d > 730 ? "over 2 years of stock" : d > 90 ? `about ${int(Math.round(d / 30.4))} months of stock` : `about ${int(Math.round(d))} days of stock`;
+  return `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b> <span style="font-weight:400">Most stock left for how fast it sells</span></div><table class="mtab">${rows.map((r) => `<tr><td>${esc(r.name)}<small>${esc([who === "all" || who === "vendors" ? r.v || "Vendor unknown" : "", multi && bizName(r.biz) !== r.v ? bizName(r.biz) : ""].filter(Boolean).join(" · "))}</small></td><td class="num" style="white-space:normal;text-align:right"><small style="font-size:12.5px;color:var(--ink)">${r.sold ? `${int(r.on)} in stock · ${int(r.sold)} sold · ${fmtLeft(r.left)}` : `${int(r.on)} in stock · No sales in ${int(days)} days`}</small></td></tr>`).join("")}</table>`;
 }
 function homeBills() {
   const el = $("homeBills"); if (!PZ.loaded || !MZ.loaded) return; const out = (PZ.exp ?? []).filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).map((e) => ({ day: e.day, amount: Number(e.amount), cat: e.category_id, who: e.merchant || "", ent: e.entity_id }));
@@ -3833,6 +3933,7 @@ document.addEventListener("click", (e) => {
   if (t.closest("#venAdd")) return openVenture("");
   if (t.id === "venSave") return saveVenture(t.dataset.id);
   if (t.id === "venHide") return saveVenture(t.dataset.id, true);
+  if (t.closest("#onWayRow")) return openOnWay();
   const v = t.closest("[data-ven]"); if (v) return openVenture(v.dataset.ven);
 });
 
