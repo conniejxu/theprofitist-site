@@ -513,6 +513,13 @@ const money = (n) => Math.abs(n) >= 1000 ? usd(n) : usd(n, Math.abs(n) < 100 && 
 const int = (n) => Math.round(n).toLocaleString("en-US");
 // small tappable info icon (Connie's rule: explain our app names and new terms where they appear); the text shows in the shared tooltip
 const infoI = (title, body) => `<span class="inf" tabindex="0" role="button" aria-label="${esc(`About ${title}`)}" data-tip="${esc(`${title}\n${body}`)}">i</span>`;
+// Net worth is personal. A business has net assets. Both are what you own minus what you owe.
+const nwLabel = (ent) => !ent || ent === "all" ? "Net worth (all)" : ent === "personal" ? "Net worth" : "Net assets";
+const nwInfo = (ent) => { const l = nwLabel(ent); return infoI(l, l === "Net assets"
+  ? "What this business owns (cash and other assets in its linked accounts) minus what it owes (cards and loans). It's the business's balance, not your personal net worth."
+  : l === "Net worth"
+  ? "What you own personally (cash, investments, and other assets) minus what you owe (cards and loans). Business accounts aren't included."
+  : "Everything across Personal and your businesses: what you own minus what you owe. Each business counts as net assets, added to your personal net worth."); };
 const SISTER_INFO = ["Sister-store orders", "When Fur Elise Pets sells an Elise Galleria item through Shopify Collective, both stores record the same sale. Both belong to Fur Elise Pets, LLC, so we count the sale once, at Elise Galleria, and keep the Fur Elise copy here instead of in income."];
 const TZ = "America/New_York";
 const weekStart = (d) => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
@@ -809,13 +816,13 @@ function drawWhy(days, prev, vs, list, A, B) {
     if (A.ad_spend && B.ad_spend && A.roas != null && B.roas != null) L2.push(`<b>Ads:</b> each $1 of ads brought back ${A.roas.toFixed(1)}×, ${A.roas >= B.roas ? "up" : "down"} from ${B.roas.toFixed(1)}×.`);
     const mk = marketingLine(days, list, A, B); if (mk) L2.push(mk);
     if (MZ.loaded && !MZ.accts.length) L2.push(`<b>Cash:</b> connect your banks in Finances to see cash flow, payouts on the way, and spending beside these numbers.`);
-    else if (MZ.loaded) { const ac = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")); if (ac.length) { const [n0] = balanceSeries(ac, [today()]), [n1] = balanceSeries(ac, [addDays(today(), -30)]); L2.push(`<b>Money:</b> ${money(n0.cash)} in the bank and a net worth of ${money(n0.net)}, ${sgn(n0.net - n1.net, money)} in 30 days.`); } }
+    else if (MZ.loaded) { const ac = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")); if (ac.length) { const [n0] = balanceSeries(ac, [today()]), [n1] = balanceSeries(ac, [addDays(today(), -30)]); L2.push(`<b>Money:</b> ${money(n0.cash)} in the bank and ${nwLabel(S.entity) === "Net assets" ? "net assets" : "a net worth"} of ${money(n0.net)}, ${sgn(n0.net - n1.net, money)} in 30 days.`); } }
     $("why").innerHTML = `<div class="lead">${lead}</div>` + L2.map((l) => `<div class="line">${l}</div>`).join("");
   }
   const row = (l, v, d) => `<div class="r"><span>${l}</span><b>${v}${d ? ` <small style="font-weight:500;margin-left:4px">${d}</small>` : ""}</b></div>`;
   const dd = (id) => B ? (MET[id].fmt === "pct" ? pctPts(A[id], B[id]) : delta(A[id] ?? 0, B[id] ?? 0, MET[id].inv)) : "";
   if ($("ovBiz")) $("ovBiz").innerHTML = ["revenue", "profit", "costs", ...(stores ? ["orders"] : []), ...(apps ? ["new_subs"] : [])].map((id) => row(MET[id].label, fmtM(id, A[id]), dd(id))).join("");
-  if ($("ovFin")) $("ovFin").innerHTML = [["Cash in the bank", "–"], ["Money in", "–"], ["Money out", "–"], ["Net worth", "–"]].map(([l, v]) => row(l, v)).join("") + `<div class="s" style="font-size:12px;color:var(--mute);margin-top:6px">Appears once your banks are connected.</div>`;
+  if ($("ovFin")) $("ovFin").innerHTML = [["Cash in the bank", "–"], ["Money in", "–"], ["Money out", "–"], [nwLabel("all"), "–"]].map(([l, v]) => row(l, v)).join("") + `<div class="s" style="font-size:12px;color:var(--mute);margin-top:6px">Appears once your banks are connected.</div>`;
   if (MZ.loaded) drawOvFin(); else loadMZ().then(() => PZ.loaded ? drawOvFin() : loadPZ().then(drawOvFin)).catch(() => {});
 }
 
@@ -2844,7 +2851,7 @@ function lineChart(pts, key, h = 150) {
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
   const ticks = [0, Math.floor(pts.length / 2), pts.length - 1];
   const hits = pts.map((p, i) => { const x0 = i ? (x(i - 1) + x(i)) / 2 : 0, x1 = i < pts.length - 1 ? (x(i) + x(i + 1)) / 2 : W; return `<rect class="hit" x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${h - 22}" fill="transparent" data-tip="${esc(`${fmtDay(p.day)}\n${money(p[key])}${i ? `\nSince the point before: ${plainTxt(sgn(p[key] - pts[i - 1][key], money))}` : ""}`)}"/>`; }).join("");
-  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<line x1="${W - G + 4}" x2="${W - G + 4}" y1="${y(hi)}" y2="${y(lo)}" stroke="#D6D3CE"/><text x="${W - 4}" y="${Math.max(12, y(hi) + 4)}" text-anchor="end">${money(hi)}</text><text x="${W - 4}" y="${y(lo) + 4}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="${nwLabel(mWho())} over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<line x1="${W - G + 4}" x2="${W - G + 4}" y1="${y(hi)}" y2="${y(lo)}" stroke="#D6D3CE"/><text x="${W - 4}" y="${Math.max(12, y(hi) + 4)}" text-anchor="end">${money(hi)}</text><text x="${W - 4}" y="${y(lo) + 4}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
 }
 
 // ---- accounts + net worth ----
@@ -2857,9 +2864,9 @@ function drawAccounts() {
   const yago = S2.find((p) => p.day >= addDays(today(), -365)) ?? S2[0], mago = S2.find((p) => p.day >= addDays(today(), -30)) ?? S2[0];
   const groups = {}; for (const a of accts) (groups[a.entity_id || "personal"] ??= []).push(a);
   const needs = MZ.items.filter((i) => i.status === "needs_login");
-  el.innerHTML = `<div class="mtop"><div><div class="l">Net worth</div><div class="big num">${money(now.net)}</div><div class="s">${sgn(now.net - mago.net, money)} in 30 days · ${sgn(now.net - yago.net, money)} in a year</div></div>
+  el.innerHTML = `<div class="mtop"><div><div class="l">${nwLabel(mWho())} ${nwInfo(mWho())}</div><div class="big num">${money(now.net)}</div><div class="s">${sgn(now.net - mago.net, money)} in 30 days · ${sgn(now.net - yago.net, money)} in a year</div></div>
     <div class="mkv"><div><span>Cash</span><b class="num">${money(now.cash)}</b></div><div><span>Investments</span><b class="num">${money(now.assets - now.cash)}</b></div><div><span>Owed on cards and loans</span><b class="num">${money(now.debts)}</b></div></div></div>
-    <div class="chctl"><span class="s" style="margin:0">Net worth over</span><label class="ppill"><select id="nwPer" aria-label="Period">${[["90", "3 months"], ["365", "1 year"], ["730", "2 years"]].map(([v, t]) => `<option value="${v}" ${+v === nwD ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+    <div class="chctl"><span class="s" style="margin:0">${nwLabel(mWho())} over</span><label class="ppill"><select id="nwPer" aria-label="Period">${[["90", "3 months"], ["365", "1 year"], ["730", "2 years"]].map(([v, t]) => `<option value="${v}" ${+v === nwD ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
     ${lineChart(S2, "net")}
     ${needs.map((i) => `<div class="mwarn">${esc(i.institution)} needs you to sign in again before it can update. <button class="link" data-relink="${esc(i.item_id)}">Sign in to ${esc(i.institution)}</button></div>`).join("")}
     ${Object.entries(groups).map(([ent, list]) => { const tot = list.reduce((s, a) => s + (owes(a) ? -1 : 1) * Number(a.balance_current ?? 0), 0);
@@ -3648,7 +3655,7 @@ function homeKpis() {
   const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), tiles = [];
   if (accts.length) {
     const days = range(addDays(today(), -90), today()).filter((d, i, a) => i % 7 === 0 || i === a.length - 1), ser = balanceSeries(accts, days), now = ser.at(-1), m30 = balanceSeries(accts, [addDays(today(), -30)])[0];
-    tiles.push({ l: "Net worth", v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances" });
+    tiles.push({ l: nwLabel(S.entity), v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances" });
     tiles.push({ l: "Cash on hand", v: money(now.cash), d: accts.filter((a) => a.type === "depository").length + " bank accounts", go: "finances" });
   }
   const [md, mp] = periodDays("mtd"), list = scopeBiz();
@@ -3838,7 +3845,7 @@ function drawOvFin() {
   const el = $("ovFin"); if (!el || !MZ.loaded || !MZ.accts.length) return;
   const accts = MZ.accts.filter((a) => !a.hidden), now = balanceSeries(accts, [today()])[0], { out, inn } = PZ.loaded ? flowRows() : { out: [], inn: [] }, a30 = addDays(today(), -30);
   const row = (l, v) => `<div class="r"><span>${l}</span><b>${v}</b></div>`;
-  el.innerHTML = row("Cash in the bank", money(now.cash)) + row("Money in, 30 days", money(inn.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row("Money out, 30 days", money(out.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row("Net worth", money(now.net));
+  el.innerHTML = row("Cash in the bank", money(now.cash)) + row("Money in, 30 days", money(inn.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row("Money out, 30 days", money(out.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row(`${nwLabel("all")} ${nwInfo("all")}`, money(now.net));
 }
 $("mWho").onchange = drawMoney;
 // coming back to the page after a while: reload bank numbers and redraw what's on screen
