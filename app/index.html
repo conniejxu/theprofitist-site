@@ -52,7 +52,7 @@ main{padding:20px}
 .sofar{margin:8px 2px 0;font-size:13px;color:var(--mute)}
 .note,.s,.sofar,.evsum,p,small,h2 small,.empty{text-wrap:balance}
 .pbname{font:inherit;color:inherit;text-align:left;padding:0;text-decoration:underline;text-decoration-color:#CFC6B5;text-underline-offset:3px}.pbname:hover{text-decoration-color:currentColor}
-.mathlink{text-decoration:underline dotted;text-underline-offset:3px}.owc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}.owc .txh .num{margin-left:auto;font-weight:600}.mtab tr.tot td{border-top:1px solid var(--ink);border-bottom:0}.owact{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px}.owact input{width:auto}.owleft{margin:4px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
+.kmath{font-size:12px;color:var(--mute);margin-top:4px;padding:0;text-decoration:underline;text-underline-offset:3px}.kpi.hero .kmath{color:rgba(255,255,255,.75)}.mathlink{text-decoration:underline dotted;text-underline-offset:3px}.owc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}.owc .txh .num{margin-left:auto;font-weight:600}.mtab tr.tot td{border-top:1px solid var(--ink);border-bottom:0}.owact{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px}.owact input{width:auto}.owleft{margin:4px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
 .txd{border-top:1px solid var(--line);padding:12px 0}.txh{display:flex;gap:8px;align-items:baseline}.txh .num{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .txraw{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-word;color:var(--ink)}
 .txkv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:13px}.txkv dt{color:var(--mute)}.txkv dd{margin:0;word-break:break-word}
@@ -3702,19 +3702,91 @@ function homeKpis() {
   const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), tiles = [];
   if (accts.length) {
     const days = range(addDays(today(), -90), today()).filter((d, i, a) => i % 7 === 0 || i === a.length - 1), ser = balanceSeries(accts, days), now = ser.at(-1), m30 = balanceSeries(accts, [addDays(today(), -30)])[0];
-    tiles.push({ l: nwLabel(S.entity), v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances" });
-    tiles.push({ l: "Cash on hand", v: money(now.cash), d: accts.filter((a) => a.type === "depository").length + " bank accounts", go: "finances" });
+    tiles.push({ l: nwLabel(S.entity), v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances", m: "nw" });
+    tiles.push({ l: "Cash on hand", v: money(now.cash), d: accts.filter((a) => a.type === "depository").length + " bank accounts", go: "finances", m: "cash" });
   }
   const [md, mp] = periodDays("mtd"), list = scopeBiz();
   if (list.length && md.length) { const A = calc(md, list), B = mp.length ? calc(mp, list) : null;
     { const t = today(), dim = monthDays(t.slice(0, 7)).length, done = md.length, pace = done ? (A.profit ?? 0) / done * dim : 0, mn = new Date(t + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }), pm = mp.length ? new Date(mp[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) : "", d = B ? (A.profit ?? 0) - (B.profit ?? 0) : null;
       $("homeHead").innerHTML = `You've made <b>${money(A.profit ?? 0)}</b> in profit so far in ${mn}${done < dim ? `, on pace for about <b>${money(pace)}</b> by month end` : ""}.${d != null && B.profit != null ? ` That's ${Math.abs(d) < 1 ? "the same as" : `<span class="${d >= 0 ? "up" : "down"}">${money(Math.abs(d))} ${d >= 0 ? "more" : "less"}</span> than`} the same ${done} day${done === 1 ? "" : "s"} of ${pm}.` : ""}`; }
-    tiles.push({ l: "Profit this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs last month so far` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
+    tiles.push({ l: "Profit this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs last month so far` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business", m: "profit_mtd" }); }
   if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && i.kind !== "refund" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
     out = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).reduce((s, e) => s + Number(e.amount), 0);
-    if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
-  $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" data-go="${t.go}"><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
+    if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances", m: "flow" }); }
+  $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" ${t.m ? `data-math="${t.m}" title="See the math"` : `data-go="${t.go}"`}><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
 }
+// ---------- show the math (Connie Dec 8: every headline money figure is tappable and shows its math) ----------
+const mrow = (l, v, sub = "", cls = "") => `<tr class="${cls}"><td>${l}${sub ? `<small>${sub}</small>` : ""}</td><td class="num">${v}</td></tr>`;
+function mathDrawer(title, sumLine, explain, body, left = []) {
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">The math</div><h3>${esc(title)}</h3><div class="evsum">${sumLine}</div></div>${xBtn}</div>
+    ${explain ? `<div class="note" style="margin:6px 0 12px">${explain}</div>` : ""}${body}
+    ${left.length ? `<h4>Left out</h4><ul class="owleft">${left.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`);
+}
+// revenue, costs, and profit for any period: each business's part, the shared costs, and a total that equals the headline
+function openMoneyMath(metric, days, list = scopeBiz(), label = "") {
+  if (!days.length) return;
+  const A = calc(days, list), per = list.map((b) => ({ b, x: calc(days, [b], false) })).filter(({ x }) => metric === "costs" ? x.costs > .005 : metric === "revenue" ? x.revenue > .005 : x.revenue || x.costs);
+  const shared = A.costs - per.reduce((s, { x }) => s + x.costs, 0), span = `${fmtDay(days[0])} to ${fmtDay(days.at(-1))}`, f = days.length / 30.44;
+  const RLAB = { ...MLABEL, stripe_net: "Stripe, after fees and refunds" }, rev = (x) => REVENUE.filter((k) => x._t[k]).map((k) => mrow(RLAB[k] ?? k, money(x._t[k], 2))).join("");
+  const cost = (b, x) => [x._product ? mrow("Product cost", money(x._product, 2), b.kind === "store" ? `Estimate: sales after refunds × ${Math.round((1 - Number(b.gross_margin ?? 1)) * 100)}%, from the store's ${Math.round(Number(b.gross_margin ?? 1) * 100)}% margin setting` : "") : "",
+    x.ad_spend ? mrow("Ad spend", money(x.ad_spend, 2)) : "", x._fixed ? mrow("Monthly costs", money(x._fixed, 2), S.costs.filter((c) => c.business_id === b.id).map((c) => `${esc(c.name || c.label || "Cost")} ${money(Number(c.monthly))}/mo`).join(", ") + ` × ${f.toFixed(2)} months`) : ""].join("");
+  const val = (x) => metric === "revenue" ? x.revenue : metric === "costs" ? x.costs : x.profit;
+  const cards = per.sort((a, b) => val(b.x) - val(a.x)).map(({ b, x }) => `<div class="owc"><div class="txh"><b>${esc(b.name)}</b><span class="num">${money(val(x), 2)}</span></div><table class="mtab">
+    ${metric !== "costs" ? rev(x) + (metric === "profit" ? mrow("<b>Revenue</b>", `<b>${money(x.revenue, 2)}</b>`, "", "tot") : "") : ""}
+    ${metric !== "revenue" && !x.costs ? mrow("Costs", money(0), "None recorded for this business in this period") : ""}${metric !== "revenue" && x.costs ? cost(b, x) + mrow(`<b>${metric === "profit" ? "Costs" : "Total costs"}</b>`, `<b>${metric === "profit" ? "−" : ""}${money(x.costs, 2)}</b>`, "", "tot") : ""}
+    ${metric === "profit" ? mrow("<b>Profit</b>", `<b>${money(x.profit, 2)}</b>`, "", "tot") : ""}</table></div>`).join("");
+  const sharedRows = S.costs.filter((c) => !c.business_id && (S.entity === "all" || c.entity_id === S.entity));
+  const sharedCard = metric !== "revenue" && shared > .005 ? `<div class="owc"><div class="txh"><b>Shared costs</b><span class="num">${metric === "profit" ? "−" : ""}${money(shared, 2)}</span></div><div class="s">${sharedRows.map((c) => `${esc(c.name || c.label || "Cost")} ${money(Number(c.monthly))}/mo`).join(", ")} × ${f.toFixed(2)} months. Not tied to one business.</div></div>` : "";
+  const totals = `<table class="mtab" style="margin-top:12px">${per.map(({ b, x }) => mrow(esc(b.name), money(val(x), 2))).join("")}${metric !== "revenue" && shared > .005 ? mrow("Shared costs", `${metric === "profit" ? "−" : ""}${money(shared, 2)}`) : ""}${mrow(`<b>${MET[metric]?.label ?? metric}</b>`, `<b>${money(A[metric], 2)}</b>`, "", "tot")}</table>`;
+  const quiet = list.filter((b) => !per.some((p) => p.b.id === b.id)), left = [];
+  if (quiet.length) left.push(`${quiet.map((b) => esc(b.name)).join(", ")}: no ${metric === "costs" ? "costs" : "sales"} in this period`);
+  if (metric !== "costs") left.push("Sales tax collected and Stripe fees aren't revenue. Refunds are already taken out of store sales");
+  if (days.at(-1) < today() && p0(days)) left.push(`Today so far, until the day is done`);
+  mathDrawer(`${MET[metric]?.label ?? metric}${label ? ", " + label : ""}`, `${money(A[metric], 2)} · ${esc(span)}`,
+    metric === "revenue" ? "Revenue is what each business brought in after refunds: store sales, App Store proceeds, Stripe, and Shopify Partner earnings." : metric === "costs" ? "Costs are product cost (an estimate from each store's margin setting), ad spend, and monthly costs for the days in this period." : "Profit is revenue minus costs: product cost (an estimate from each store's margin setting), ad spend, and monthly costs for the days in this period.",
+    cards + sharedCard + totals, left);
+}
+// net worth or net assets, and cash: every account and its latest balance
+function openBalMath(kind) {
+  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), d = today(), rows = accts.map((a) => ({ a, v: balanceSeries([a], [d])[0] })).filter((r) => kind !== "cash" || r.a.type === "depository");
+  const tot = balanceSeries(rows.map((r) => r.a), [d])[0], val = (r) => kind === "cash" ? r.v.cash : r.v.net;
+  const grp = {}; for (const r of rows) (grp[r.a.type || "other"] ??= []).push(r);
+  const body = Object.keys(ACCT_KIND).filter((t) => grp[t]).map((t) => `<div class="owc"><div class="txh"><b>${ACCT_KIND[t]}</b><span class="num">${grp[t].reduce((s, r) => s + val(r), 0) < 0 ? "−" : ""}${money(Math.abs(grp[t].reduce((s, r) => s + val(r), 0)), 2)}</span></div><table class="mtab">${grp[t].sort((x, y) => Math.abs(val(y)) - Math.abs(val(x))).map((r) => mrow(esc(r.a.nickname || r.a.name), `${val(r) < 0 ? "−" : ""}${money(Math.abs(val(r)), 2)}`, esc([r.a.institution, r.a.mask ? "··" + r.a.mask : "", entName(r.a.entity_id || "personal"), r.a.estimated ? "estimated" : ""].filter(Boolean).join(" · ")))).join("")}</table></div>`).join("");
+  const hidden = MZ.accts.filter((a) => a.hidden && inEnt(a.entity_id || "personal")), other = MZ.accts.filter((a) => !inEnt(a.entity_id || "personal")), left = [];
+  if (hidden.length) left.push(`${int(hidden.length)} hidden account${hidden.length === 1 ? "" : "s"}: ${esc(hidden.map((a) => a.nickname || a.name).join(", "))}`);
+  if (other.length && S.entity !== "all") left.push(`${int(other.length)} account${other.length === 1 ? "" : "s"} belonging to other companies or to you personally`);
+  if (kind === "cash") left.push("Credit cards, loans, and investments. Cash is bank balances only");
+  const title = kind === "cash" ? "Cash on hand" : nwLabel(S.entity);
+  mathDrawer(title, `${money(kind === "cash" ? tot.cash : tot.net, 2)} · latest balances`, kind === "cash" ? "Every checking and savings balance, added up." : `Everything you own in linked accounts (${money(tot.assets)}) minus what you owe on cards and loans (${money(tot.debts)}).`,
+    body + `<table class="mtab" style="margin-top:12px">${kind === "cash" ? "" : mrow("Own", money(tot.assets, 2)) + mrow("Owe", "−" + money(tot.debts, 2))}${mrow(`<b>${title}</b>`, `<b>${money(kind === "cash" ? tot.cash : tot.net, 2)}</b>`, "", "tot")}</table>`, left);
+}
+// cash flow this month: money in by kind, money out by category, and what isn't counted
+function openFlowMath() {
+  const k = today().slice(0, 7), C = CAT(), inc = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && inEnt(i.entity_id)), exp = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && inEnt(e.entity_id));
+  const inOk = inc.filter((i) => i.kind !== "transfer" && i.kind !== "refund"), outOk = exp.filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending);
+  const g = (rows, key, amt) => { const m = {}; for (const r of rows) { const x = (m[key(r)] ??= { v: 0, n: 0 }); x.v += amt(r); x.n++; } return Object.entries(m).sort((a, b) => b[1].v - a[1].v); };
+  const KN = { payout: "Payouts", salary: "Pay", personal_sale: "Personal sales", interest: "Interest", dividend: "Dividends", other: "Other money in" };
+  const tin = inOk.reduce((s, i) => s + Number(i.amount), 0), tout = outOk.reduce((s, e) => s + Number(e.amount), 0);
+  const body = `<div class="owc"><div class="txh"><b>Money in</b><span class="num up">+${money(tin, 2)}</span></div><table class="mtab">${g(inOk, (i) => i.kind || "other", (i) => Number(i.amount)).map(([kk, x]) => mrow(KN[kk] ?? kk, money(x.v, 2), `${x.n} transaction${x.n === 1 ? "" : "s"}`)).join("")}</table></div>
+    <div class="owc"><div class="txh"><b>Money out</b><span class="num">−${money(tout, 2)}</span></div><table class="mtab">${g(outOk, (e) => e.category_id || "other", (e) => Number(e.amount)).map(([kk, x]) => mrow(esc(C[kk]?.label ?? "Other"), money(x.v, 2), `${x.n} charge${x.n === 1 ? "" : "s"}`)).join("")}</table></div>
+    <table class="mtab" style="margin-top:12px">${mrow("Money in", "+" + money(tin, 2))}${mrow("Money out", "−" + money(tout, 2))}${mrow("<b>Cash flow this month</b>", `<b>${plainTxt(sgn(tin - tout, money))}</b>`, "", "tot")}</table>
+    <button class="btn ghost" id="flowTx" style="margin-top:12px">See every transaction</button>`;
+  const cnt = (a, f) => a.filter(f), tr = [...cnt(inc, (i) => i.kind === "transfer"), ...cnt(exp, (e) => e.category_id === "transfer")], rf = cnt(inc, (i) => i.kind === "refund"), pend = cnt(exp, (e) => e.pending), dup = cnt(exp, (e) => e.dup_of), left = [];
+  if (tr.length) left.push(`${int(tr.length)} transfer${tr.length === 1 ? "" : "s"} between your own accounts and card payments (${money(tr.reduce((s, r) => s + Number(r.amount), 0))}), since that money stays yours`);
+  if (rf.length) left.push(`${int(rf.length)} refund${rf.length === 1 ? "" : "s"} (${money(rf.reduce((s, r) => s + Number(r.amount), 0))}), which cancel out the charge they refund`);
+  if (dup.length) left.push(`${int(dup.length)} charge${dup.length === 1 ? "" : "s"} already counted another way, like a supplier order or a refunded charge (${money(dup.reduce((s, r) => s + Number(r.amount), 0))})`);
+  if (pend.length) left.push(`${int(pend.length)} pending charge${pend.length === 1 ? "" : "s"} (${money(pend.reduce((s, r) => s + Number(r.amount), 0))}), until they post`);
+  mathDrawer("Cash flow this month", `${plainTxt(sgn(tin - tout, money))} · in ${money(tin)} · out ${money(tout)}`, "Every bank and card transaction this month, grouped. Money in minus money out.", body, left);
+  $("flowTx").onclick = () => openTxList("This month", "Cash flow", allTx().filter((r) => r.day.startsWith(k) && (S.entity === "all" || r.ent === S.entity)));
+}
+function openMath(key) {
+  if (key === "nw" || key === "cash") return openBalMath(key);
+  if (key === "flow") return openFlowMath();
+  if (key === "profit_mtd") return openMoneyMath("profit", periodDays("mtd")[0], scopeBiz(), "this month");
+  const [days] = periodDays(S.period); return openMoneyMath(key, days);
+}
+document.addEventListener("click", (e) => { const m = e.target.closest?.("[data-math]"); if (!m) return; e.preventDefault(); e.stopPropagation(); openMath(m.dataset.math); }, true);
+
 const NDORD = ["urgent", "money", "review", "stock", "plan"], NDTAG = { urgent: "Now", money: "Money", review: "Review", stock: "Stock", plan: "Plan" };
 function homeNeeds() {
   const items = [];
@@ -3973,7 +4045,7 @@ function render() {
   $("kpis").innerHTML = L.tiles.map((id, i) => {
     const m = MET[id], na = m.need === "sessions" && !has(id, list);
     const sub = na ? "Needs Shopify traffic access" : i === 0 ? (B ? `${dl(id)} ${vs}` : vs) : id === "ad_spend" && A._t.ad_installs ? `${money(A.ad_spend / A._t.ad_installs)} per install` : dl(id);
-    return `<div class="kpi${i === 0 ? " hero" : ""}${id === L.chart ? " sel" : ""}" data-k="${id}" role="button" tabindex="0" title="${esc(m.hint ?? "Chart this")}"><div class="l">${m.label}</div><div class="v num${na ? " na" : ""}">${na ? "Not connected" : fmtM(id, A[id])}</div><div class="d">${sub || "&nbsp;"}</div></div>`;
+    return `<div class="kpi${i === 0 ? " hero" : ""}${id === L.chart ? " sel" : ""}" data-k="${id}" role="button" tabindex="0" title="${esc(m.hint ?? "Chart this")}"><div class="l">${m.label}</div><div class="v num${na ? " na" : ""}">${na ? "Not connected" : fmtM(id, A[id])}</div><div class="d">${sub || "&nbsp;"}</div>${!na && ["revenue", "profit", "costs"].includes(id) ? `<button class="link kmath" data-math="${id}">See the math</button>` : ""}</div>`;
   }).join("");
 
   const tdy = today(), lastDay = days[days.length - 1];
