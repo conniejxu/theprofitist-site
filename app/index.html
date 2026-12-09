@@ -664,7 +664,7 @@ async function oauthGrants(method = "GET", clientId = "") {
   if (!r.ok) throw new Error("Couldn't load connected apps.");
   return method === "GET" ? r.json() : null;
 }
-const MCP_CLIENT_ID = ""; // filled in once the Claude OAuth client exists in Supabase (Authentication, OAuth Apps)
+const MCP_CLIENT_ID = "aae20b57-2584-4233-afa4-c31cdaf4043a"; // Supabase Authentication, OAuth Apps: "Claude for The Profitist" (public client)
 function wireCopy() { const b = $("copyMcp"); if (b) b.onclick = () => navigator.clipboard.writeText(`${SB}/functions/v1/profitist-mcp`).then(() => { b.textContent = "Copied"; }); }
 async function renderOAuthApps(ago) {
   const el = $("oauthApps"); if (!el) return;
