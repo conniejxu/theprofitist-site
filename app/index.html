@@ -32,6 +32,13 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 #signin p{color:var(--mute);margin-bottom:22px}
 #signin form{display:grid;gap:10px}
 #signMsg{margin-top:14px;font-size:14px;color:var(--mute)}
+/* two-step sign-in and account deletion */
+.btn.danger{background:transparent;color:var(--down);border-color:var(--down)}
+.btn.danger.solid{background:var(--down);color:#fff}
+.mfaqr{display:block;width:180px;height:180px;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.mfasec{font:500 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--soft);border-radius:8px;padding:8px 10px;margin:4px 0 10px}
+.mfarow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mfarow input{flex:1 1 160px;width:auto}
+.mfaerr{color:var(--down);font-size:13px;margin-top:8px}
 .mark{width:56px;height:56px;border-radius:14px;background:var(--ink);display:inline-grid;place-items:center}
 /* layout */
 header{position:sticky;top:0;z-index:5;background:rgba(246,243,236,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 20px 12px}
@@ -301,7 +308,7 @@ section.col>:not(h2){display:none!important}
 .hkpis{margin-bottom:6px}.hk{text-align:left;font:inherit;color:inherit}.hk .d{font-size:12.5px;color:var(--mute);margin-top:4px}.hk .d.up{color:var(--up)}.hk .d.down{color:var(--down)}.spk{display:block;width:100%;height:30px;margin-top:8px}
 .olhd{display:flex;gap:10px;align-items:center}.olread{font-size:16px;line-height:1.5;margin:10px 0 0}.olas{margin-top:10px;font-size:13.5px}.olas summary{cursor:pointer;color:var(--mute)}
 @media(max-width:640px){.wtab tr:first-child{display:none}.wtab tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.wtab td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0!important}.wtab td:first-child,.wtab td:nth-child(4),.wtab td:nth-child(5){grid-column:1/-1}.wtab td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}.wtab td:empty{display:none}}
-/* compact top of the page (Connie, Dec 7): key numbers above the fold */
+/* compact top of the page (Dec 7): key numbers above the fold */
 header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px}.tabs{margin-top:8px}
 [data-view=overview]>.colbar{display:none}
 .hkpis{grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 4px}.hk{padding:10px 12px;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.hk .v{font-size:22px}.hk .d{margin-top:2px;font-size:12px}.hk .spk{height:20px;margin-top:4px}
@@ -346,6 +353,8 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <p>Every business, every number, on one screen.</p>
   <form id="f1"><input id="em" type="email" placeholder="Your email" autocomplete="email" required><button class="btn">Send a sign-in code</button></form>
   <form id="f2" class="hide"><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required><button class="btn">Sign in</button></form>
+  <form id="f3" class="hide"><input id="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code from your authenticator app" required><button class="btn">Continue</button><button class="btn ghost" type="button" id="f3Out">Use another email</button></form>
+  <div id="bye" class="hide"><p style="margin:0">Your account is deleted. Thanks for using The Profitist.</p></div>
   <div id="signMsg"></div>
 </div>
 
@@ -501,6 +510,10 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
     </section>
 
     <section><h2>Layout</h2><div class="card rows"><div class="r"><div>Numbers, chart, and cards<div class="s">Your choices are saved on this device.</div></div><button class="btn ghost" id="resetLayout" style="padding:7px 14px;font-size:13px">Reset to default</button></div></div></section>
+
+    <section><h2>Two-step sign-in</h2><div class="card" id="mfaCard"><div class="s" style="font-size:13px;color:var(--mute)">Checking your sign-in settings…</div></div></section>
+
+    <section><h2>Delete account</h2><div class="card rows"><div class="r"><div>Delete your Profitist account<div class="s">This removes your account, your connections, and all your numbers for good.</div></div><button class="btn danger" id="delAcct" style="padding:7px 14px;font-size:13px">Delete account</button></div><div id="delStep"></div><div class="mfaerr hide" id="delMsg"></div></div></section>
     <div class="foot">The Profitist reads your platforms. It only changes something when you tap to, like updating a stock count.<br><a href="#" id="out" style="color:inherit;display:inline-block;margin-top:8px">Sign out</a></div>
     </div>
   </main>
@@ -520,7 +533,7 @@ let PRIV = localStorage.getItem("pf.priv") === "1";
 const usd = (n, d = 0) => PRIV ? (n < 0 ? "−" : "") + "$•••" : (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => Math.abs(n) >= 1000 ? usd(n) : usd(n, Math.abs(n) < 100 && n % 1 ? 2 : 0);
 const int = (n) => Math.round(n).toLocaleString("en-US");
-// small tappable info icon (Connie's rule: explain our app names and new terms where they appear); the text shows in the shared tooltip
+// small tappable info icon (rule: explain our app names and new terms where they appear); the text shows in the shared tooltip
 const infoI = (title, body) => `<span class="inf" tabindex="0" role="button" aria-label="${esc(`About ${title}`)}" data-tip="${esc(`${title}\n${body}`)}">i</span>`;
 // Net worth is personal. A business has net assets. Both are what you own minus what you owe.
 const nwLabel = (ent) => !ent || ent === "all" ? "Net worth (all)" : ent === "personal" ? "Net worth" : "Net assets";
@@ -719,7 +732,7 @@ const LKEY = "profitist.layout.v1", LDEF = { tiles: ["revenue", "profit", "order
 let L = { ...LDEF, ...(JSON.parse(localStorage.getItem(LKEY) || "null") ?? {}) };
 const saveL = () => localStorage.setItem(LKEY, JSON.stringify(L));
 const scopeBiz = () => S.biz.filter((b) => b.active !== false && b.kind !== "social" && inEntity(b));
-const socialIds = () => new Set(S.biz.filter((b) => b.kind === "social" && b.active !== false && true /* her own account markets every business */).map((b) => b.id));
+const socialIds = () => new Set(S.biz.filter((b) => b.kind === "social" && b.active !== false && true /* the owner's own account markets every business */).map((b) => b.id));
 /** Whether any business in the list has data a metric needs. */
 function has(id, list = scopeBiz()) {
   const need = MET[id].need; if (!need) return true;
@@ -784,7 +797,7 @@ function showTab(tab) {
   $("ovBar").classList.toggle("hide", !["overview", "business"].includes(tab));
   if (tab === "taxes") { drawTaxes(); drawPSTax(); }
   if (tab === "business") { drawProducts(); drawChannelSales(); }
-  if (tab === "settings") drawChannelCheck();
+  if (tab === "settings") { drawChannelCheck(); drawMfa(); }
   if (tab === "finances") { drawSpend(); drawMoney(); }
   if (tab === "overview") { drawImpact(); drawHome(); }
   if (location.hash.slice(1) !== tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
@@ -869,7 +882,7 @@ function drawWhy(days, prev, vs, list, A, B) {
 
 // ---------- taxes ----------
 const T = { rows: [], q: [] };
-// personal sales (her own used things on The RealReal, eBay, Poshmark): organized here for her accountant, not business income
+// personal sales (the owner's used things on The RealReal, eBay, Poshmark): organized here for the accountant, not business income
 async function drawPSTax() {
   try { await loadMZ(); } catch { return; }
   const yr = ($("tYear")?.value || today().slice(0, 4)).slice(0, 4), rows = (MZ.inc ?? []).filter((i) => i.kind === "personal_sale" && i.day.startsWith(yr));
@@ -1369,7 +1382,7 @@ async function loadPZ(force) {
     pageAll(() => sb.from("profitist_expenses").select("*").gte("day", addDays(today(), -800)).order("day")),
     sb.from("profitist_categories").select("*").order("sort").then((r) => r.data ?? []),
     sb.from("profitist_category_rules").select("*").order("priority").then((r) => r.data ?? [])]);
-  // The Stockist shares these tables: keep only the home workspace (her own business) here.
+  // The Stockist shares these tables: keep only the home workspace (the owner's own business) here.
   const ws = await homeWs();
   const mine = (r) => !ws || !("workspace_id" in r) || r.workspace_id === ws;
   const prods2 = prods.filter(mine), purch2 = purch.filter(mine);
@@ -1877,7 +1890,7 @@ function openBuys() {
   const pl = {}; for (const l of PZ.plines) (pl[l.purchase_id] ??= []).push(l);
   openDrawer(`<div class="evtop"><div><h3>Supplier orders</h3><div class="evsum">Alibaba and other inventory orders, with freight, duties, fees, and samples.</div></div>${xBtn}</div>
   <div class="btns"><button class="btn" id="bNew">Add an order</button></div>
-  ${PZ.purch.length ? `<div class="tw" style="margin-top:10px"><table><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${PZ.purch.map((b) => { const t = (pl[b.id] ?? []).reduce((a, l) => a + Number(l.amount), 0) * (Number(b.fx_to_usd) || 1); return `<tr data-bid="${esc(b.id)}" style="cursor:pointer"><td>${esc(b.supplier || "Supplier")}<small style="display:block;color:var(--mute)">${esc(b.order_ref ?? "")} · ${esc(bizName(b.business_id) || b.entity_id)}</small></td><td>${b.ordered_on ? fmtDay(b.ordered_on) : ""}</td><td>${esc(b.status)}</td><td>${usd(t, 2)}</td></tr>`; }).join("")}</table></div>` : `<div class="item">No supplier orders yet.<small>Add one by hand or from an invoice photo or PDF. Orders from your cx@furelisepets.com inbox are coming next.</small></div>`}`);
+  ${PZ.purch.length ? `<div class="tw" style="margin-top:10px"><table><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th></tr>${PZ.purch.map((b) => { const t = (pl[b.id] ?? []).reduce((a, l) => a + Number(l.amount), 0) * (Number(b.fx_to_usd) || 1); return `<tr data-bid="${esc(b.id)}" style="cursor:pointer"><td>${esc(b.supplier || "Supplier")}<small style="display:block;color:var(--mute)">${esc(b.order_ref ?? "")} · ${esc(bizName(b.business_id) || b.entity_id)}</small></td><td>${b.ordered_on ? fmtDay(b.ordered_on) : ""}</td><td>${esc(b.status)}</td><td>${usd(t, 2)}</td></tr>`; }).join("")}</table></div>` : `<div class="item">No supplier orders yet.<small>Add one by hand or from an invoice photo or PDF. Orders from your supplier inbox are coming next.</small></div>`}`);
   $("bNew").onclick = () => openBuy();
   $("ev").querySelectorAll("[data-bid]").forEach((tr) => tr.onclick = () => openBuy(tr.dataset.bid));
 }
@@ -2537,7 +2550,8 @@ async function loadImpact() {
 
 // demo: Reels lift Fur Elise orders two days later, ads lift Furplay downloads, a finished ads-off test on The Gatherist
 function demoImpact() {
-  if (!S.biz.find((b) => b.id === "social_itsconniexu")) S.biz.push({ id: "social_itsconniexu", entity_id: "personal", name: "@itsconniexu", kind: "social", color: "#C4B5DA", active: true });
+  // social accounts come from profitist_businesses (kind "social"); the demo uses a made-up one
+  if (!S.biz.some((b) => b.kind === "social")) S.biz.push({ id: "social_demo", entity_id: "personal", name: "@yourhandle", kind: "social", color: "#C4B5DA", active: true });
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const at = (b, metric, day) => S.metrics.find((m) => m.business_id === b && m.metric === metric && m.day === day && !m.dim);
   const days = [...new Set(S.metrics.map((m) => m.day))].sort();
@@ -3055,7 +3069,7 @@ function pbItems() {
   const g = new Map(); for (const it of items) { const k = it.kind + "|" + niceName(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16) + "|" + (it.row.account_id ?? ""); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
   return [...g.values()].sort((a, b) => b.total - a.total);
 }
-// reviews she made, kept in profitist_reviews so they show under Recently reviewed and All past, each with Undo
+// reviews the owner made, kept in profitist_reviews so they show under Recently reviewed and All past, each with Undo
 var RV = { rows: [], loaded: false, tab: "todo" };
 async function loadRV() {
   if (DEMO) { RV.loaded = true; return; }
@@ -3123,7 +3137,7 @@ function drawPB() {
   $("pbTabs").onclick = (e) => { const b = e.target.closest("[data-pbt]"); if (!b) return; RV.tab = b.dataset.pbt; drawPB(); };
 }
 
-// one row's transactions, each with the account and the bank's own description (Connie Dec 8: "tap or click on them for more detailed info")
+// one row's transactions, each with the account and the bank's own description (Dec 8: "tap or click on them for more detailed info")
 function acctName(id) { const a = (MZ.accts ?? []).find((z) => z.id === id); return a ? `${a.nickname || a.name}${a.institution ? ", " + a.institution : ""}${a.mask ? " ··" + a.mask : ""}` : ""; }
 const CHANNEL = { online: "Online", "in store": "In store", other: "" };
 function openTxDetail(title, sub, rows, kind) {
@@ -3366,7 +3380,7 @@ function cardStats(cards) {
   for (const c of cards) { const all = (PZ.exp ?? []).filter((e) => e.account_id === c.a?.id && Number(e.amount) > 0); c.lastUse = c.a ? all.reduce((m, e) => e.day > m ? e.day : m, "") : (c.row.last_used || ""); const p = per[c.a?.id] ?? { spend: 0, earned: 0, n: 0 }; c.spend = p.spend; c.earned = p.earned; c.n = p.n; c.pts = p.pts ?? 0; }
   return { byTag, tx };
 }
-// benefit use: her own tick wins, then what her statements show
+// benefit use: the owner's own tick wins, then what the statements show
 function bUse(c, i) { if (c.row.used?.[i]) return { status: "used", mine: true }; const b = c.terms.benefits?.[i]; if (b?.until && b.until < today()) return { status: "ended" }; return c.use?.[i] ?? { status: b?.v ? "unknown" : "cant_tell" }; }
 function bLeft(c, i) { const b = c.terms.benefits?.[i], u = bUse(c, i); if (!b) return 0; if (u.status === "partly") return u.left ?? 0; if (u.status === "not_used" || u.status === "not_seen" || u.status === "unknown") return b.v || u.left || 0; return 0; }
 const USE_TXT = { used: ["Used", "ok"], partly: ["Partly used", "mid"], not_used: ["Not used yet", "err"], not_seen: ["Not seen", "err"], cant_tell: ["Can't tell", "off"], unknown: ["Not checked", "off"], ended: ["Ended", "off"] };
@@ -3611,7 +3625,7 @@ document.addEventListener("change", async (e) => {
   } catch (x) { console.error(x); }
   drawSubs();
 });
-// ---------- one repeating charge up close (Connie Dec 8): which card, where it came from, when it started, how the price moved, every past charge ----------
+// ---------- one repeating charge up close (Dec 8): which card, where it came from, when it started, how the price moved, every past charge ----------
 const chgKeyOf = (who) => String(who || "").toLowerCase().replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
 const acctLabel = (id) => { const a = (MZ.accts ?? []).find((x) => x.id === id); return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : "An account no longer linked"; };
 function chargeHist(who) {
@@ -3750,7 +3764,7 @@ function homeKpis() {
     if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances", m: "flow" }); }
   $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" ${t.m ? `data-math="${t.m}" title="See the math"` : `data-go="${t.go}"`}><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
 }
-// ---------- show the math (Connie Dec 8: every headline money figure is tappable and shows its math) ----------
+// ---------- show the math (Dec 8: every headline money figure is tappable and shows its math) ----------
 const mrow = (l, v, sub = "", cls = "") => `<tr class="${cls}"><td>${l}${sub ? `<small>${sub}</small>` : ""}</td><td class="num">${v}</td></tr>`;
 function mathDrawer(title, sumLine, explain, body, left = []) {
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">The math</div><h3>${esc(title)}</h3><div class="evsum">${sumLine}</div></div>${xBtn}</div>
@@ -3858,7 +3872,7 @@ function homeWorks() {
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="venAdd" style="padding:7px 14px;font-size:13px">Add a venture</button></div>
     <div class="note">Tap a venture to set what you've put in, monthly costs, your hours, and the 12-month range. Ranges start from the December 2026 estimate. Estimates, not promises.</div>`;
 }
-// Inventory on the way, with the math (Connie Dec 8: "tap into it and see the math behind it and all the orders it encompasses")
+// Inventory on the way, with the math (Dec 8: "tap into it and see the math behind it and all the orders it encompasses")
 const stale = (p) => p.status === "shipped" && p.ordered_on && p.ordered_on < addDays(today(), -120);
 const PL_KIND = { product: "Goods", sample: "Samples", freight: "Freight", duty: "Duties", packaging: "Packaging", other: "Fees and other" };
 function openOnWay() {
@@ -3950,7 +3964,7 @@ function homeProfit() {
     <div class="hx">${per.map((p) => `<span>${esc(mName(p.k))}</span>`).join("")}</div>
     <div class="note">Estimated profit across ${S.entity === "all" ? "every business" : esc(entName(S.entity))}. The current month is light, with a dashed outline where it's on pace to finish.</div>`;
 }
-// Best and slowest sellers: any period (lines older than the 120 days already loaded are fetched on demand), and whose products (Connie Dec 8: my brands vs. vendors)
+// Best and slowest sellers: any period (lines older than the 120 days already loaded are fetched on demand), and whose products (Dec 8: my brands vs. vendors)
 const BEST = { cache: new Map() };
 function bestRange() {
   const per = homePer("hbest", "30"), t = today(), y = t.slice(0, 4);
@@ -3991,7 +4005,7 @@ async function homeBest() {
     ${slowHtml(lines, storeSet, keep, vOf, new Set(prods.slice(0, n).map(([nm]) => nm.toLowerCase())), days, n, who)}
     ${ch.length > 1 ? `<div class="s" style="margin:12px 0 4px"><b>Channels by profit</b></div><table class="mtab">${ch.sort((a, b) => b.profit - a.profit).map((r) => `<tr><td>${esc(r.n)}</td><td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}<small>${r.net ? Math.round(r.profit / r.net * 100) + "% margin" : ""}</small></td></tr>`).join("")}</table>` : ""}` : `<div class="s">No ${who === "own" ? "sales of your brands" : who === "all" ? "store sales" : "vendor sales"} in this period.</div>`;
 }
-// Slowest sellers = slowest to move stock (Connie Dec 8: "not inventory that still sells"): in-stock items, most stock left for how fast they sell
+// Slowest sellers = slowest to move stock (Dec 8: "not inventory that still sells"): in-stock items, most stock left for how fast they sell
 function slowHtml(lines, storeSet, keep, vOf, bestNames, days, n, who) {
   const vid = (x) => String(x ?? "").split("/").pop(), pk = new Map(), items = new Map();
   for (const p of PZ.prods ?? []) { if (!storeSet.has(p.business_id) || p.tracked === false || String(p.status || "ACTIVE").toUpperCase() !== "ACTIVE") continue; if (!keep(p.vendor ?? null)) continue;
@@ -4221,9 +4235,9 @@ $("periodSel").onchange = () => {
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
 $("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
 
-// ---------- undo, redo, and change history (Connie Dec 8: "there should also be an undo and redo button") ----------
-// Every change she makes is logged by the database (profitist_change_log, full before and after rows).
-// After each tap we look for her new log rows and keep them as one step; profitist_revert(from, to, redo) puts them back.
+// ---------- undo, redo, and change history (Dec 8: "there should also be an undo and redo button") ----------
+// Every change the owner makes is logged by the database (profitist_change_log, full before and after rows).
+// After each tap we look for the new log rows and keep them as one step; profitist_revert(from, to, redo) puts them back.
 var UNDO = { hw: null, stack: [], redo: [], t: null, busy: false };
 const KIND_NAME = { personal_sale: "Personal sale", payout: "Payout", transfer: "Transfer", refund: "Refund", other: "Other money in", salary: "Pay", interest: "Interest" };
 const TBL_NOUN = { profitist_income: ["deposit", "deposits"], profitist_expenses: ["charge", "charges"], profitist_accounts: ["account", "accounts"], profitist_category_rules: ["rule", "rules"], profitist_subs: ["subscription", "subscriptions"], profitist_cards: ["card", "cards"], profitist_costs: ["cost", "costs"], profitist_purchases: ["order", "orders"], profitist_purchase_lines: ["order line", "order lines"], profitist_inventory_adjust: ["stock change", "stock changes"], profitist_tax_inputs: ["tax answer", "tax answers"], profitist_evidence: ["file", "files"], profitist_events: ["event", "events"] };
@@ -4304,7 +4318,7 @@ document.addEventListener("keydown", (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z" || e.target.closest?.("input,textarea,select,[contenteditable]")) return;
   e.preventDefault(); e.shiftKey ? redoStep() : undoStep();
 });
-// change history: her changes grouped into steps, newest first, each with Undo (or Redo once undone)
+// change history: the owner's changes grouped into steps, newest first, each with Undo (or Redo once undone)
 async function openHistory() {
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Everything you changed: categories, companies, rules, Keep, and edits</div><h3>Change history</h3></div>${xBtn}</div><div id="histBody"><div class="s">Loading…</div></div>`);
   if (DEMO) { $("histBody").innerHTML = `<div class="s">Changes you make show up here, each with Undo.</div>`; return; }
@@ -4372,7 +4386,132 @@ $("f2").onsubmit = async (e) => {
   e.preventDefault();
   const { error } = await sb.auth.verifyOtp({ email: $("em").value.trim(), token: $("code").value.trim(), type: "email" });
   if (error) { $("signMsg").textContent = "That code didn't work. Try again or request a new one."; return; }
-  start();
+  gate();
+};
+
+// ---------- two-step sign-in: an authenticator code after the email code, before any data loads ----------
+const verifiedTotp = async () => { const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error; return (data?.totp ?? []).find((f) => f.status === "verified") ?? null; };
+const needsCode = async () => { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!data && data.nextLevel === "aal2" && data.currentLevel !== "aal2"; };
+const codeErr = (e) => /invalid|expired/i.test(e?.message ?? "") ? "That code didn't work. Try the newest one." : (e?.message || "Something went wrong. Try again.");
+async function gate() {
+  if (DEMO) return start();
+  let need = false;
+  try { need = await needsCode(); } catch { need = false; }
+  if (!need) return start();
+  $("app").classList.add("hide"); $("signin").classList.remove("hide");
+  $("f1").classList.add("hide"); $("f2").classList.add("hide"); $("f3").classList.remove("hide");
+  $("signMsg").textContent = "Enter the 6-digit code from your authenticator app.";
+  $("totp").value = ""; $("totp").focus();
+}
+$("f3").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("f3").querySelector("button"); btn.disabled = true;
+  try {
+    const f = await verifiedTotp();
+    if (!f) throw new Error("No authenticator is set up on this account.");
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $("totp").value.trim() });
+    if (error) throw error;
+    $("f3").classList.add("hide"); $("signMsg").textContent = "";
+    start();
+  } catch (err) { $("signMsg").textContent = codeErr(err); }
+  btn.disabled = false;
+};
+$("f3Out").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+// Settings: add or remove an authenticator app
+let MFA_NEW = null; // a factor being set up, not verified yet
+async function dropUnverified() {
+  if (!MFA_NEW) return; const id = MFA_NEW; MFA_NEW = null;
+  try { await sb.auth.mfa.unenroll({ factorId: id }); } catch {}
+}
+async function drawMfa() {
+  const el = $("mfaCard"); if (!el) return;
+  if (DEMO) { el.innerHTML = `<div class="s" style="font-size:13px;color:var(--mute)">Sign in to set up two-step sign-in.</div>`; return; }
+  let f = null;
+  try { f = await verifiedTotp(); } catch { el.innerHTML = `<div class="mfaerr">We couldn't check your sign-in settings. Try again in a minute.</div>`; return; }
+  if (f) {
+    el.innerHTML = `<div class="rows"><div class="r"><div>Authenticator app is on<div class="s">You enter a code from it each time you sign in.</div></div><button class="btn ghost" id="mfaOff" style="padding:7px 14px;font-size:13px">Remove authenticator</button></div></div><div id="mfaStep"></div><div class="mfaerr hide" id="mfaErr"></div>`;
+    $("mfaOff").onclick = () => removeMfa(f);
+  } else {
+    el.innerHTML = `<div class="rows"><div class="r"><div>Add a code from an app to your sign-in<div class="s">After your email code, you'll enter a code from an app like Google Authenticator or 1Password.</div></div><button class="btn" id="mfaOn" style="padding:7px 14px;font-size:13px">Add an authenticator app</button></div></div><div id="mfaStep"></div><div class="mfaerr hide" id="mfaErr"></div>`;
+    $("mfaOn").onclick = addMfa;
+  }
+}
+const mfaErr = (msg) => { const e = $("mfaErr"); if (!e) return; e.textContent = msg || ""; e.classList.toggle("hide", !msg); };
+async function addMfa() {
+  mfaErr(""); $("mfaOn").disabled = true;
+  await dropUnverified();
+  // clear out any setup left unfinished from before, so a new one can start
+  try { const { data } = await sb.auth.mfa.listFactors(); for (const x of (data?.all ?? []).filter((x) => x.factor_type === "totp" && x.status !== "verified")) await sb.auth.mfa.unenroll({ factorId: x.id }); } catch {}
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator " + new Date().toISOString().slice(0, 10) });
+  if (error) { $("mfaOn").disabled = false; return mfaErr(error.message || "We couldn't start setup. Try again."); }
+  MFA_NEW = data.id;
+  const qr = String(data.totp?.qr_code ?? ""), secret = String(data.totp?.secret ?? "");
+  $("mfaStep").innerHTML = `<div style="margin-top:10px;font-size:14px">Scan this with your authenticator app.</div>
+    ${qr.startsWith("data:image/") ? `<img class="mfaqr" id="mfaQr" alt="QR code for your authenticator app">` : ""}
+    <div class="s" style="font-size:12px;color:var(--mute)">Can't scan it? Type this key in the app instead.</div>
+    <div class="mfasec">${esc(secret)}</div>
+    <div style="font-size:14px">Then enter the 6-digit code it shows.</div>
+    <form class="mfarow" id="mfaForm"><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required><button class="btn">Turn it on</button><button class="btn ghost" type="button" id="mfaCancel">Cancel</button></form>`;
+  if ($("mfaQr")) $("mfaQr").src = qr;
+  $("mfaCode").focus();
+  $("mfaCancel").onclick = async () => { await dropUnverified(); drawMfa(); };
+  $("mfaForm").onsubmit = async (e) => {
+    e.preventDefault(); mfaErr("");
+    const { error: er } = await sb.auth.mfa.challengeAndVerify({ factorId: MFA_NEW, code: $("mfaCode").value.trim() });
+    if (er) return mfaErr(codeErr(er));
+    MFA_NEW = null; drawMfa();
+  };
+}
+/** Makes sure this session passed the authenticator step. Asks for a code in `box` when it hasn't. */
+function ensureAal2(f, box, label) {
+  return new Promise(async (resolve) => {
+    if (!(await needsCode().catch(() => false))) return resolve(true);
+    box.innerHTML = `<div style="margin-top:10px;font-size:14px">${esc(label)}</div>
+      <form class="mfarow" id="aalForm"><input id="aalCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required><button class="btn">Continue</button><button class="btn ghost" type="button" id="aalCancel">Cancel</button></form><div class="mfaerr hide" id="aalErr"></div>`;
+    $("aalCode").focus();
+    $("aalCancel").onclick = () => { box.innerHTML = ""; resolve(false); };
+    $("aalForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $("aalCode").value.trim() });
+      if (error) { $("aalErr").textContent = codeErr(error); $("aalErr").classList.remove("hide"); return; }
+      box.innerHTML = ""; resolve(true);
+    };
+  });
+}
+async function removeMfa(f) {
+  mfaErr("");
+  if (!(await ensureAal2(f, $("mfaStep"), "Enter the code from your authenticator app to remove it."))) return;
+  if (!confirm("Remove your authenticator app? You'll sign in with just your email code.")) return;
+  const { error } = await sb.auth.mfa.unenroll({ factorId: f.id });
+  if (error) return mfaErr(error.message || "We couldn't remove it. Try again.");
+  await sb.auth.refreshSession().catch(() => {});
+  drawMfa();
+}
+addEventListener("pagehide", () => { if (MFA_NEW) dropUnverified(); });
+
+// Settings: delete account
+const clearAppStorage = () => { try { for (const k of Object.keys(localStorage)) if (/^(pf\.|profitist\.|sb-)/.test(k)) localStorage.removeItem(k); } catch {} };
+$("delAcct").onclick = async () => {
+  const msg = $("delMsg"), say = (t) => { msg.textContent = t || ""; msg.classList.toggle("hide", !t); };
+  say("");
+  if (DEMO) return say("This is the demo. Sign in to manage your account.");
+  if (!confirm("Delete your Profitist account?\n\nThis deletes your connected stores, banks, and cards, and all your numbers, notes, and settings. If you don't use our other apps, your sign-in is deleted too.\n\nThis can't be undone.")) return;
+  const btn = $("delAcct"); btn.disabled = true;
+  try {
+    const f = await verifiedTotp().catch(() => null);
+    if (f && !(await ensureAal2(f, $("delStep"), "Enter the code from your authenticator app to delete your account."))) { btn.disabled = false; return; }
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SB + "/functions/v1/account-delete", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + session?.access_token }, body: JSON.stringify({ app: "profitist" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "We couldn't delete your account. Try again in a minute.");
+    await sb.auth.signOut().catch(() => {});
+    clearAppStorage();
+    $("app").classList.add("hide"); $("signin").classList.remove("hide");
+    for (const id of ["f1", "f2", "f3"]) $(id).classList.add("hide");
+    $("bye").classList.remove("hide");
+    $("signMsg").textContent = j.signin_deleted === false ? "Your sign-in stays for our other apps." : "";
+  } catch (e) { say(e.message); btn.disabled = false; }
 };
 
 // ---------- ask ----------
@@ -4593,7 +4732,7 @@ function mainChart({ per, cmp, off, mid, M, showAds, view }) {
 }
 // one tooltip for every chart: anything with data-tip shows it on hover, or on tap on a phone
 const TIP = document.createElement("div"); TIP.className = "ctip hide"; document.body.appendChild(TIP);
-// no stragglers (Connie's standing rule): never leave one word alone on the last line of any text block, popup, or tooltip
+// no stragglers (standing rule): never leave one word alone on the last line of any text block, popup, or tooltip
 const NS_SEL = "p,li,small,.s,.note,.qw,.ql,.nudge div,.empty,.err,.pill,.ctip div,.ctip b,td,th,h2,h3,label,summary,.hhead";
 function noStrag(root) {
   const els = root.matches?.(NS_SEL) ? [root, ...root.querySelectorAll(NS_SEL)] : root.querySelectorAll?.(NS_SEL) ?? [];
@@ -4607,7 +4746,7 @@ function noStrag(root) {
 }
 new MutationObserver((ms) => { for (const m of ms) for (const nd of m.addedNodes) if (nd.nodeType === 1) noStrag(nd); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("DOMContentLoaded", () => noStrag(document.body));
-// no orphan gaps (Connie's standing rule): when a tile grid's last row is short, the last tile stretches to fill it
+// no orphan gaps (standing rule): when a tile grid's last row is short, the last tile stretches to fill it
 const GAP_SEL = ".kpis,.grid,.biz .stats,.rep .sum,.fgrid,.ev .kv,.mpat,.mpgrid,.chgrid,.hkpis,.pies,.two";
 function fillGaps() {
   for (const el of document.querySelectorAll("[data-gapfix]")) { el.style.gridColumn = ""; delete el.dataset.gapfix; }
@@ -4632,7 +4771,7 @@ document.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch")
 window.addEventListener("scroll", tipOff, { passive: true });
 
 if (DEMO) start();
-else sb.auth.getSession().then(({ data }) => data.session ? start() : $("signin").classList.remove("hide"));
+else sb.auth.getSession().then(({ data }) => data.session ? gate() : $("signin").classList.remove("hide"));
 </script>
 </body>
 </html>
