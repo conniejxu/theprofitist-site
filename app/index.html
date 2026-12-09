@@ -493,6 +493,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       <div><h2 style="font-size:26px;margin-bottom:10px">Connections</h2>
         <div class="card"><div class="rows" id="sources"></div></div>
         <div class="card" style="margin-top:12px"><div style="font-weight:600;margin-bottom:2px">Sales channels</div><div class="s" style="font-size:13px;color:var(--mute);margin-bottom:8px">Where each store sells, what isn't linked to Shopify yet, and the nightly stock watch.</div><div id="chCheck"></div></div>
+        <div class="card" style="margin-top:12px"><div style="font-weight:600;margin-bottom:2px">Connected apps <span id="oauthInfo"></span></div><div class="s" style="font-size:13px;color:var(--mute);margin-bottom:8px">Apps you let read your Profitist, like Claude. They can read, never change anything. <a href="../claude/" style="color:inherit">How to connect Claude</a></div><div class="rows" id="oauthApps"></div></div>
         <div class="card hide" id="matchCard" style="margin-top:12px"><div style="font-weight:600;margin-bottom:4px">Apps to match</div>
           <div class="s" style="font-size:13px;color:var(--mute);margin-bottom:6px">Apple listed these apps. Choose the business each one belongs to.</div>
           <div class="rows" id="match"></div></div>
@@ -653,6 +654,38 @@ function delta(now, before, inverse = false) {
   if (Math.abs(p) < 0.5) return "Flat";
   const good = inverse ? p < 0 : p > 0;
   return `<span class="${good ? "up" : "down"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(0)}%</span>`;
+}
+
+// ---------- connected apps (OAuth grants, e.g. the Claude connector) ----------
+async function oauthGrants(method = "GET", clientId = "") {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return [];
+  const r = await fetch(`${SB}/auth/v1/user/oauth/grants${clientId ? "?client_id=" + encodeURIComponent(clientId) : ""}`, { method, headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "X-Supabase-Api-Version": "2024-01-01" } });
+  if (!r.ok) throw new Error("Couldn't load connected apps.");
+  return method === "GET" ? r.json() : null;
+}
+const MCP_CLIENT_ID = ""; // filled in once the Claude OAuth client exists in Supabase (Authentication, OAuth Apps)
+function wireCopy() { const b = $("copyMcp"); if (b) b.onclick = () => navigator.clipboard.writeText(`${SB}/functions/v1/profitist-mcp`).then(() => { b.textContent = "Copied"; }); }
+async function renderOAuthApps(ago) {
+  const el = $("oauthApps"); if (!el) return;
+  $("oauthInfo").innerHTML = infoI("Claude", "Claude is Anthropic's AI assistant. With The Profitist connected, you can ask it things like \"How did Fur Elise do this month?\" and it reads your numbers to answer. It can't change anything.");
+  let grants = [], used = [];
+  try { [grants, { data: used }] = await Promise.all([oauthGrants(), sb.from("profitist_mcp_log").select("client_id,tool,at").order("at", { ascending: false }).limit(200)]); }
+  catch { el.innerHTML = `<div class="s" style="color:var(--mute);font-size:14px">Connected apps aren't available yet.</div>`; return; }
+  const list = Array.isArray(grants) ? grants : (grants?.grants ?? []);
+  const setup = MCP_CLIENT_ID ? `<div class="r"><div>Connect Claude<div class="s">Server address <span class="num">${esc(SB)}/functions/v1/profitist-mcp</span><br>OAuth client ID <span class="num">${esc(MCP_CLIENT_ID)}</span> (no secret)</div></div><button class="btn ghost" id="copyMcp" style="padding:7px 14px;font-size:13px">Copy address</button></div>` : "";
+  if (!list.length) { el.innerHTML = setup || `<div class="s" style="color:var(--mute);font-size:14px">None yet.</div>`; wireCopy(); return; }
+  el.innerHTML = list.map((g) => {
+    const id = g.client?.id ?? "", name = g.client?.name ?? "An app";
+    const mine = (used ?? []).filter((u) => u.client_id === id), lastUse = mine[0]?.at;
+    return `<div class="r"><div>${esc(name)}<div class="s">Allowed ${ago(g.granted_at)}${lastUse ? ` · last read ${ago(lastUse)}, ${mine.length} ${mine.length === 1 ? "time" : "times"} lately` : ""}</div></div><button class="btn ghost" data-ungrant="${esc(id)}" data-name="${esc(name)}" style="padding:7px 14px;font-size:13px">Remove</button></div>`;
+  }).join("") + setup;
+  wireCopy();
+  el.querySelectorAll("[data-ungrant]").forEach((b) => b.onclick = async () => {
+    if (!confirm(`Remove ${b.dataset.name}? It stops reading your Profitist right away. You can connect it again later.`)) return;
+    b.disabled = true;
+    try { await oauthGrants("DELETE", b.dataset.ungrant); renderOAuthApps(ago); } catch (e) { b.disabled = false; alert(e.message); }
+  });
 }
 
 // ---------- render ----------
@@ -4126,6 +4159,7 @@ function render() {
   }).join("");
   const last = S.src.map((s) => s.last_ok_at).filter(Boolean).sort().pop();
   $("synced").textContent = last ? "Updated " + ago(last) : "";
+  renderOAuthApps(ago);
 
   // apps to match
   const todo = S.apps.filter((x) => !x.business_id);
