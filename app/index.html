@@ -4373,7 +4373,7 @@ $("match").onchange = async (e) => {
   else { await sb.from("profitist_apps").update({ business_id: v }).eq("apple_id", id); await load(); }
   render();
 };
-$("out").onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
+$("out").onclick = async (e) => { e.preventDefault(); await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
 // ---------- sign in ----------
 $("f1").onsubmit = async (e) => {
@@ -4416,7 +4416,7 @@ $("f3").onsubmit = async (e) => {
   } catch (err) { $("signMsg").textContent = codeErr(err); }
   btn.disabled = false;
 };
-$("f3Out").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$("f3Out").onclick = async () => { await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
 // Settings: add or remove an authenticator app
 let MFA_NEW = null; // a factor being set up, not verified yet
@@ -4505,7 +4505,7 @@ $("delAcct").onclick = async () => {
     const r = await fetch(SB + "/functions/v1/account-delete", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + session?.access_token }, body: JSON.stringify({ app: "profitist" }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || "We couldn't delete your account. Try again in a minute.");
-    await sb.auth.signOut().catch(() => {});
+    await sb.auth.signOut({ scope: "local" }).catch(() => {});
     clearAppStorage();
     $("app").classList.add("hide"); $("signin").classList.remove("hide");
     for (const id of ["f1", "f2", "f3"]) $(id).classList.add("hide");
@@ -4664,7 +4664,7 @@ function initReports() {
 async function start() {
   try { await load(); }
   catch (err) { $("signin").classList.remove("hide"); $("app").classList.add("hide"); $("signMsg").textContent = "This account doesn't have access."; return; }
-  if (!DEMO && !S.ents.length) { $("signin").classList.remove("hide"); $("signMsg").textContent = "This account doesn't have access."; await sb.auth.signOut(); return; }
+  if (!DEMO && !S.ents.length) { $("signin").classList.remove("hide"); $("signMsg").textContent = "This account doesn't have access."; await sb.auth.signOut({ scope: "local" }); return; }
   $("signin").classList.add("hide"); $("app").classList.remove("hide");
   ents(); render(); initReports();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
