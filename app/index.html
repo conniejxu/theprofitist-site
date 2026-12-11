@@ -465,6 +465,8 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 
     <section><h2>By channel <small>What each channel earns after product cost and fees</small><label class="ppill" style="margin-left:auto"><select id="chPer" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></h2><div class="card mn" id="chSales"></div></section>
 
+    <section><h2>Shop apps <small>Is the iPhone app growing direct sales?</small></h2><div class="card mn" id="appLift"></div></section>
+
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
       <div id="skNudge"></div>
@@ -813,7 +815,7 @@ function showTab(tab) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   $("ovBar").classList.toggle("hide", !["overview", "business"].includes(tab));
   if (tab === "taxes") { drawTaxes(); drawPSTax(); }
-  if (tab === "business") { drawProducts(); drawChannelSales(); }
+  if (tab === "business") { drawProducts(); drawChannelSales(); drawAppLift(); }
   if (tab === "settings") { drawChannelCheck(); drawMfa(); }
   if (tab === "finances") { drawSpend(); drawMoney(); }
   if (tab === "overview") { drawImpact(); drawHome(); }
@@ -1748,8 +1750,10 @@ async function skCheck() {
 const CH_FEES = "profitist.channel.fees.v1";
 const chAgo = (t) => { if (!t) return "never"; const m = (Date.now() - Date.parse(t)) / 6e4; return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} days ago`; };
 const chFees = () => JSON.parse(localStorage.getItem(CH_FEES) || '{"Amazon":15,"Faire":25,"Etsy":9.5,"Walmart":15,"eBay":13.25,"TikTok Shop":8,"Target Plus":15}');
+// Shopify app ids that show up as an order's channel: our own apps get a plain name.
+const APP_CHANNELS = { "455263453185": "The Collabist (gifts)", "455245824001": "The Collabist (gifts)" };
 const chName = (c) => { c = String(c || ""); if (!c) return "Unknown";
-  if (/^\d+$/.test(c)) return "Other apps"; if (c === "shopify_draft_order") return "Hand-entered orders"; if (c === "Shop") return "Shop app";
+  if (APP_CHANNELS[c]) return APP_CHANNELS[c]; if (/^\d+$/.test(c)) return "Other apps"; if (c === "shopify_draft_order") return "Hand-entered orders"; if (c === "Shop") return "Shop app";
   for (const [re, n] of [[/amazon/i, "Amazon"], [/faire/i, "Faire"], [/etsy/i, "Etsy"], [/walmart/i, "Walmart"], [/ebay/i, "eBay"], [/tiktok/i, "TikTok Shop"], [/target/i, "Target Plus"], [/collective/i, "Shopify Collective"], [/point of sale|pos/i, "In person (POS)"]]) if (re.test(c)) return n;
   return c; };
 const MARKETS = [
@@ -1791,6 +1795,33 @@ async function drawChannelSales() {
   el.querySelectorAll("[data-chorders]").forEach((b) => b.onclick = () => { const since = addDays(today(), -days), n = b.dataset.chorders;
     openOrders(n, "Orders, " + PL, PZ.lines.filter((l) => l.day >= since && (l.kind === "sale" || l.kind === "chewy") && (l.kind === "chewy" ? "Chewy" : chName(l.channel)) === n && (S.entity === "all" || S.biz.find((x) => x.id === l.business_id)?.entity_id === S.entity))); });
   el.querySelectorAll(".chfee").forEach((b) => b.onclick = () => { const f = chFees(), v = prompt(`What share does ${b.dataset.ch} keep from each sale? (%)`, f[b.dataset.ch] ?? ""); if (v == null) return; const n = Number(v); if (v.trim() === "") delete f[b.dataset.ch]; else if (Number.isFinite(n) && n >= 0 && n < 100) f[b.dataset.ch] = n; localStorage.setItem(CH_FEES, JSON.stringify(f)); drawChannelSales(); });
+}
+
+// Shop apps: orders the Fur Elise and Elise Galleria iPhone apps tag with _channel = ios_app arrive as channel "iPhone app".
+const APP_STORES = [["fur_elise", "2026-12-10"], ["elise_galleria", "2026-12-10"]];
+const DIRECT = new Set(["Online Store", "Shop app", "iPhone app"]);
+async function drawAppLift() {
+  const el = $("appLift"); if (!el) return;
+  if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
+  const t = today(), stores = APP_STORES.filter(([id]) => S.biz.some((b) => b.id === id && (S.entity === "all" || b.entity_id === S.entity)));
+  el.closest("section")?.classList.toggle("hide", !stores.length);
+  if (!stores.length) { el.innerHTML = ""; return; }
+  const rows = stores.map(([id, launch]) => {
+    const live = Math.max(1, Math.round((Date.parse(t) - Date.parse(launch)) / 864e5) + 1), span = 56, before = addDays(launch, -span);
+    const sum = (from, to, pick) => { const o = new Map(); for (const l of PZ.lines) { if (l.business_id !== id || l.day < from || l.day > to || l.kind !== "sale") continue; const n = chName(l.channel); if (!pick(n)) continue; o.set(l.order_no ?? l.day, (o.get(l.order_no ?? l.day) || 0) + (Number(l.net) || 0)); } return { orders: o.size, net: [...o.values()].reduce((a, v) => a + v, 0) }; };
+    const app = sum(launch, t, (n) => n === "iPhone app"), web = sum(launch, t, (n) => n === "Online Store" || n === "Shop app");
+    const now = sum(launch, t, (n) => DIRECT.has(n)), was = sum(before, addDays(launch, -1), (n) => DIRECT.has(n));
+    const perWk = (x, d) => x.net / d * 7, chg = was.net ? (perWk(now, live) / perWk(was, span) - 1) : null;
+    return { n: S.biz.find((b) => b.id === id)?.name || id, launch, live, span, app, web, now, was, chg, perNow: perWk(now, live), perWas: perWk(was, span) };
+  });
+  const pct = (v) => v == null ? "–" : (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
+  el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Store</th><th class="num">App orders</th><th class="num">App sales</th><th class="num">Share of direct sales</th><th class="num">Avg app order</th><th class="num">Avg web order</th><th class="num">Direct sales a week</th></tr>
+    ${rows.map((r) => `<tr><td><b>${esc(r.n)}</b><small>App live ${r.live} day${r.live === 1 ? "" : "s"}</small></td>
+      <td class="num">${int(r.app.orders)}</td><td class="num">${money(r.app.net)}</td>
+      <td class="num">${r.now.net ? Math.round(r.app.net / r.now.net * 100) + "%" : "–"}</td>
+      <td class="num">${r.app.orders ? money(r.app.net / r.app.orders) : "–"}</td><td class="num">${r.web.orders ? money(r.web.net / r.web.orders) : "–"}</td>
+      <td class="num ${r.live >= 14 && r.chg != null && r.chg < 0 ? "down" : ""}">${money(r.perNow)}<small>${r.live < 14 ? `So far · ${money(r.perWas)} a week in the 8 weeks before; change shows after 2 weeks` : `${pct(r.chg)} vs ${money(r.perWas)} in the 8 weeks before`}</small></td></tr>`).join("")}</table></div>
+    <div class="note">Direct sales are your website, the Shop app, and your own iPhone app. App orders are counted from the app's 1.0.1 update on, which tags every order it places. ${rows.some((r) => r.app.orders < 30 || r.live < 30) ? "Early days: with fewer than 30 app orders or 30 days live, read these as signs, not proof. Holidays and launches move direct sales too." : "Compare with Amazon and Faire in By channel: if they stayed flat while direct sales grew, the app is the likely reason."}</div>`;
 }
 
 // Sources: checkup, setup guides, and the nightly drift watch
@@ -4250,7 +4281,7 @@ $("periodSel").onchange = () => {
   setPeriod(v);
 };
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
-$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
+$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); drawAppLift(); } };
 
 // ---------- undo, redo, and change history (Dec 8: "there should also be an undo and redo button") ----------
 // Every change the owner makes is logged by the database (profitist_change_log, full before and after rows).
