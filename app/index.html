@@ -49,7 +49,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(246,243,236,.92);backdrop
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer;white-space:nowrap}
-.ppill{position:relative;display:inline-flex}.ppill select{appearance:none;-webkit-appearance:none;width:auto;border:0;border-radius:999px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 0 0 1px var(--line);padding:8px 34px 8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.trfrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.ppill{position:relative;display:inline-flex}.ppill select{appearance:none;-webkit-appearance:none;width:auto;border:0;border-radius:999px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 0 0 1px var(--line);padding:8px 34px 8px 14px;font-size:13px;font-weight:600;cursor:pointer}
 .ppill:after{content:'';position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .pmore{width:auto;padding:7px 12px;border-radius:999px;background:var(--soft);border:0;font-size:13px;font-weight:500;color:var(--ink)}.pmore.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .pcustom{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.pcustom input{width:auto;padding:6px 8px;font-size:13px}
@@ -2919,7 +2919,8 @@ function demoMZ() {
     if (dow === 4 && rnd() < .5) inc(day, 300 + rnd() * 500, "fur_elise", "fe", "Faire payout", "payout");
     if (dom === 6) inc(day, 900 + rnd() * 700, "developist", "dev", "Apple payout", "payout");
     if (dom === 12) inc(day, 280 + rnd() * 240, "developist", "dev", "Stripe payout", "payout");
-    if (dom === 1) inc(day, 4000, "personal", "chk", "Owner draw from Fur Elise Pets", "transfer");
+    if (dom === 1) inc(day, 4000, "personal", "chk", "Owner draw from Fur Elise Pets", "transfer"); if (dom === 1) MZ.inc.at(-1).transfer_type = "owner_draw";
+    if (dom === 15) { inc(day, 1500, "personal", "sav", "Online transfer from checking", "transfer"); MZ.inc.at(-1).transfer_type = "own"; }
     if (dom === 28) inc(day, r2(38 + rnd() * 8), "personal", "sav", "Ally interest", "interest");
     if (dom === 20 && m % 3 === 2) inc(day, r2(60 + rnd() * 30), "personal", "pub", "VOO dividend", "dividend");
   }
@@ -3188,6 +3189,11 @@ function drawPB() {
 // one row's transactions, each with the account and the bank's own description (Dec 8: "tap or click on them for more detailed info")
 function acctName(id) { const a = (MZ.accts ?? []).find((z) => z.id === id); return a ? `${a.nickname || a.name}${a.institution ? ", " + a.institution : ""}${a.mask ? " ··" + a.mask : ""}` : ""; }
 const CHANNEL = { online: "Online", "in store": "In store", other: "" };
+// transfers between her own accounts (Dec 11: "i'm not technically getting richer"): never income, never spending
+const TRF_NAME = { own: "Between your accounts", card_payment: "Card payment", owner_draw: "Paid yourself (owner draw)", owner_contribution: "Put money into your company", between_companies: "Between your companies" };
+const TRF_INFO = "Money that moves between your own accounts isn't income or spending, so it never counts toward money in, money out, or profit. An owner draw is money you move from your company to yourself; putting money in is the opposite. Both stay out of income and spending and show on their own line. Change any of these here and the totals update.";
+const isTrf = (r, dir) => dir === "in" ? r.kind === "transfer" : r.category_id === "transfer";
+const trfType = (r, dir) => isTrf(r, dir) ? (TRF_NAME[r.transfer_type] ? r.transfer_type : "own") : "";
 function openTxDetail(title, sub, rows, kind) {
   const list = [...rows].sort((a, b) => String(b.day).localeCompare(String(a.day))), tot = list.reduce((s, r) => s + Number(r.amount || 0), 0);
   const accts = [...new Set(list.map((r) => acctName(r.account_id)).filter(Boolean))];
@@ -3198,21 +3204,32 @@ function openTxDetail(title, sub, rows, kind) {
     if (b.ref) extra.push(["Reference", b.ref]); if (b.check) extra.push(["Check", "#" + b.check]); if (b.method) extra.push(["Method", b.method]);
     if (b.payer) extra.push(["Payer", b.payer]); if (b.payee) extra.push(["Payee", b.payee]); if (CHANNEL[b.channel]) extra.push(["Channel", CHANNEL[b.channel]]);
     if (b.category) extra.push(["Bank's category", fmtCat(b.category)]); if (b.authorized && b.authorized !== r.day) extra.push(["Authorized", fmtDay(b.authorized)]);
-    if (r.note) extra.push(["Note", r.note]); if (r.kind) extra.push(["Filed as", { payout: "Payout", refund: "Refund", transfer: "Transfer", personal_sale: "Personal sale", salary: "Salary", other: "Other income", interest: "Interest", dividend: "Dividend" }[r.kind] ?? r.kind]);
+    if (r.note) extra.push(["Note", r.note]); if (r.kind && r.kind !== "transfer") extra.push(["Filed as", { payout: "Payout", refund: "Refund", personal_sale: "Personal sale", salary: "Salary", other: "Other income", interest: "Interest", dividend: "Dividend" }[r.kind] ?? r.kind]);
+    if (isTrf(r, kind)) extra.push(["Filed as", `Transfer: ${TRF_NAME[trfType(r, kind)]}${r.transfer_pair ? " (matched with the other side)" : ""}`]);
     return `<div class="txd"><div class="txh"><b>${fmtDay(r.day)}</b>${b.pending || r.pending ? ` <span class="pill">Pending</span>` : ""}<span class="num ${kind === "in" ? "up" : ""}">${kind === "in" ? "+" : "−"}${money(Math.abs(Number(r.amount)), 2)}</span></div>
       <div class="s" style="margin:2px 0 6px">${esc(acctName(r.account_id) || "Account not linked")}</div>
       <div class="txraw" title="Exactly as the bank sent it">${raw ? esc(raw) : `<span class="s">The bank sent no description.</span>`}</div>
-      ${extra.length ? `<dl class="txkv">${extra.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</div>`; };
+      ${extra.length ? `<dl class="txkv">${extra.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+      ${r.id && (kind === "in" || kind === "out") ? `<div class="trfrow"><span class="s">Transfer ${infoI("Transfers", TRF_INFO)}</span><label class="ppill"><select data-trf="${esc(String(r.id))}" aria-label="Is this a transfer?"><option value="">Not a transfer</option>${Object.entries(TRF_NAME).map(([k, v]) => `<option value="${k}" ${trfType(r, kind) === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label></div>` : ""}</div>`; };
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub || "")}</div><h3>${esc(title)}</h3><div class="evsum">${int(list.length)} transaction${list.length === 1 ? "" : "s"}${list.length ? `, ${fmtDay(list.at(-1).day)} to ${fmtDay(list[0].day)}` : ""} · ${kind === "in" ? "+" : ""}${money(tot, 2)}${accts.length ? ` · ${esc(accts.join("; "))}` : ""}</div></div>${xBtn}</div>
     <div class="note" style="margin:6px 0 10px">The gray box under each one is the description exactly as your bank sent it, with any reference or memo it included.</div>
     ${list.slice(0, 300).map(one).join("")}${list.length > 300 ? `<div class="s">Showing the newest 300.</div>` : ""}`);
+  $("ev").querySelectorAll("[data-trf]").forEach((el) => el.onchange = async () => {
+    const id = el.dataset.trf, t = el.value || null, tbl = kind === "in" ? "profitist_income" : "profitist_expenses", r = list.find((z) => String(z.id) === id);
+    el.disabled = true;
+    if (!DEMO) { const { error } = await sb.rpc("profitist_set_transfer", { p_tbl: tbl, p_id: id, p_type: t }); if (error) { el.disabled = false; return toast(`Couldn't change it: ${error.message}`); } }
+    if (r) { if (kind === "in") r.kind = t ? "transfer" : (r.transfer_prev && r.transfer_prev !== "transfer" ? r.transfer_prev : r.kind === "transfer" ? "other" : r.kind); else r.category_id = t ? "transfer" : (r.transfer_prev && r.transfer_prev !== "transfer" ? r.transfer_prev : r.category_id === "transfer" ? "other" : r.category_id); r.transfer_type = t ?? "not"; }
+    el.disabled = false;
+    toast(t ? `Filed as a transfer: ${TRF_NAME[t]}${r?.transfer_pair ? ", both sides" : ""}` : "No longer a transfer; it counts again", "Undo", () => undoStep());
+    if (!DEMO) reloadAfterChange();
+  });
 }
 
 // ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
 function allTx() {
   const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
-  return [...(PZ.exp ?? []).filter((e) => !e.dup_of || String(e.dup_of).startsWith("refund:")).map((e) => ({ refunded: String(e.dup_of ?? "").startsWith("refund:"), day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer", src: e, dir: "out" })),
-    ...(MZ.inc ?? []).map((i) => ({ refunded: i.kind === "refund", day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "refund" ? (i.note || "Refund") : i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer", src: i, dir: "in" }))];
+  return [...(PZ.exp ?? []).filter((e) => !e.dup_of || String(e.dup_of).startsWith("refund:")).map((e) => ({ refunded: String(e.dup_of ?? "").startsWith("refund:"), day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: e.category_id === "transfer" ? TRF_NAME[trfType(e, "out")] : (C[e.category_id]?.label ?? "Other"), account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer", src: e, dir: "out" })),
+    ...(MZ.inc ?? []).map((i) => ({ refunded: i.kind === "refund", day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "refund" ? (i.note || "Refund") : i.kind === "transfer" ? TRF_NAME[trfType(i, "in")] : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer", src: i, dir: "in" }))];
 }
 async function openTxList(title, sub, rows, { transfers = false } = {}) {
   if (!PZ.loaded) await loadPZ();
@@ -3869,7 +3886,15 @@ function openFlowMath() {
     <table class="mtab" style="margin-top:12px">${mrow("Money in", "+" + money(tin, 2))}${mrow("Money out", "−" + money(tout, 2))}${mrow("<b>Cash flow this month</b>", `<b>${plainTxt(sgn(tin - tout, money))}</b>`, "", "tot")}</table>
     <button class="btn ghost" id="flowTx" style="margin-top:12px">See every transaction</button>`;
   const cnt = (a, f) => a.filter(f), tr = [...cnt(inc, (i) => i.kind === "transfer"), ...cnt(exp, (e) => e.category_id === "transfer")], rf = cnt(inc, (i) => i.kind === "refund"), pend = cnt(exp, (e) => e.pending), dup = cnt(exp, (e) => e.dup_of), left = [];
-  if (tr.length) left.push(`${int(tr.length)} transfer${tr.length === 1 ? "" : "s"} between your own accounts and card payments (${money(tr.reduce((s, r) => s + Number(r.amount), 0))}), since that money stays yours`);
+  const own = tr.filter((r) => !["owner_draw", "owner_contribution", "between_companies"].includes(r.transfer_type)), sum = (a) => money(a.reduce((s, r) => s + Number(r.amount), 0));
+  const drawIn = cnt(inc, (i) => i.kind === "transfer" && i.transfer_type === "owner_draw"), drawOut = cnt(exp, (e) => e.category_id === "transfer" && e.transfer_type === "owner_draw");
+  const putIn = [...cnt(inc, (i) => i.kind === "transfer" && i.transfer_type === "owner_contribution"), ...cnt(exp, (e) => e.category_id === "transfer" && e.transfer_type === "owner_contribution")];
+  const biz2 = tr.filter((r) => r.transfer_type === "between_companies");
+  if (own.length) left.push(`${int(own.length)} transfer${own.length === 1 ? "" : "s"} between your own accounts and card payments (${sum(own)}), since that money stays yours`);
+  if (drawIn.length) left.push(`${int(drawIn.length)} owner draw${drawIn.length === 1 ? "" : "s"} you paid yourself from your company (${sum(drawIn)}). It's your company's money moving to you, not new income`);
+  if (drawOut.length) left.push(`${int(drawOut.length)} owner draw${drawOut.length === 1 ? "" : "s"} paid out of your company to you (${sum(drawOut)}). Not a business cost`);
+  if (putIn.length) left.push(`${int(putIn.length)} time${putIn.length === 1 ? "" : "s"} you put your own money into your company (${sum(putIn)}). Not income for the company, not spending for you`);
+  if (biz2.length) left.push(`${int(biz2.length)} move${biz2.length === 1 ? "" : "s"} between your companies (${sum(biz2)})`);
   if (rf.length) left.push(`${int(rf.length)} refund${rf.length === 1 ? "" : "s"} (${money(rf.reduce((s, r) => s + Number(r.amount), 0))}), which cancel out the charge they refund`);
   if (dup.length) left.push(`${int(dup.length)} charge${dup.length === 1 ? "" : "s"} already counted another way, like a supplier order or a refunded charge (${money(dup.reduce((s, r) => s + Number(r.amount), 0))})`);
   if (pend.length) left.push(`${int(pend.length)} pending charge${pend.length === 1 ? "" : "s"} (${money(pend.reduce((s, r) => s + Number(r.amount), 0))}), until they post`);
