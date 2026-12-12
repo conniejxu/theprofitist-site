@@ -368,7 +368,12 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <div class="mark" style="background:none"><svg width="56" height="56" viewBox="0 0 100 100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.5" fill="#1F3A2E"/><path d="M28 41 L32.5 28 H67.5 L72 41 Z" fill="#F4F0E8"/><path d="M28 41 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 Z" fill="#F4F0E8"/><line x1="41.2" y1="28.6" x2="39" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="50" y1="28.6" x2="50" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="58.8" y1="28.6" x2="61" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><path d="M31 46 V73 M69 46 V73 M25 73 H75" stroke="#F4F0E8" stroke-width="3.0" stroke-linecap="round" fill="none"/><rect x="38" y="52" width="24" height="15" rx="2.6" stroke="#F4F0E8" stroke-width="2.55" fill="none"/><polyline points="42,63 47,59 51,61 56.5,55.5" stroke="#7FCB9E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57.6" cy="55" r="2.2" fill="#7FCB9E"/></svg></div>
   <h1>The <em>Profitist</em></h1>
   <p>Every business, every number, on one screen.</p>
-  <form id="f1"><input id="em" type="email" placeholder="Your email" autocomplete="email" required><button class="btn">Send a sign-in code</button></form>
+  <form id="f1"><input id="em" type="email" placeholder="Your email" autocomplete="username email" required><input id="pw" type="password" class="hide" placeholder="Password" autocomplete="current-password"><button class="btn" id="f1Go">Continue with email</button><button class="btn ghost" type="button" id="pwToggle">Use a password instead</button><p class="s" id="f1Note" style="margin:10px 0 0">New here? Enter your email and we'll send a code. Your account is made when you sign in.</p></form>
+  <form id="f5" class="hide"><h2 style="margin:0 0 4px;font-size:20px">Set up your Profitist</h2><p class="s" style="margin:0 0 12px">Everything you add stays private to you.</p>
+    <label class="s" for="suKind">What do you run?</label><select id="suKind"><option value="store">An online shop</option><option value="service">Services or freelance work</option><option value="app">Apps</option><option value="household">Just my household money</option></select>
+    <label class="s" for="suName" id="suNameL">Business name (optional)</label><input id="suName" maxlength="80" placeholder="Your business name" autocomplete="organization">
+    <label class="s" for="suPw">Add a password (optional)</label><input id="suPw" type="password" minlength="8" placeholder="8 or more characters" autocomplete="new-password">
+    <button class="btn" id="suGo">Start</button><button class="btn ghost" type="button" id="suOut">Use another email</button></form>
   <form id="f2" class="hide"><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required><button class="btn">Sign in</button></form>
   <form id="f3" class="hide"><input id="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code from your authenticator app" required><button class="btn">Continue</button><button class="btn ghost" type="button" id="f3Out">Use another email</button></form>
   <div id="bye" class="hide"><p style="margin:0">Your account is deleted. Thanks for using The Profitist.</p></div>
@@ -593,6 +598,9 @@ async function load() {
   const [e, b, s, c, a] = await Promise.all([q("profitist_entities").order("sort"), q("profitist_businesses").order("sort"), q("profitist_sources"), q("profitist_costs").eq("active", true).order("created_at"), q("profitist_apps")]);
   if (e.error) throw e.error;
   S.ents = e.data; S.biz = b.data; S.src = s.data; S.costs = c.data; S.apps = a.data;
+  // "" means the owner's home workspace; anyone else gets a short tag and none of the home-only connections.
+  if (S.tag == null) { const t = await sb.rpc("profitist_id_tag"); S.tag = t.error ? "" : (t.data ?? ""); }
+  S.isHome = S.tag === "";
   setTimeout(() => { if (UNDO && UNDO.hw == null) chgStart(); }, 0);
   S.metrics = await fetchMetrics(from); S.loadedFrom = from;
 }
@@ -889,7 +897,7 @@ function drawWhy(days, prev, vs, list, A, B) {
     if (A.ad_spend && B.ad_spend && A.roas != null && B.roas != null) L2.push(`<b>Ads:</b> each $1 of ads brought back ${A.roas.toFixed(1)}×, ${A.roas >= B.roas ? "up" : "down"} from ${B.roas.toFixed(1)}×.`);
     const mk = marketingLine(days, list, A, B); if (mk) L2.push(mk);
     if (MZ.loaded && !MZ.accts.length) L2.push(`<b>Cash:</b> connect your banks in Finances to see cash flow, payouts on the way, and spending beside these numbers.`);
-    else if (MZ.loaded) { const ac = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")); if (ac.length) { const [n0] = balanceSeries(ac, [today()]), [n1] = balanceSeries(ac, [addDays(today(), -30)]); L2.push(`<b>Money:</b> ${money(n0.cash)} in the bank and ${nwLabel(S.entity) === "Net assets" ? "net assets" : "a net worth"} of ${money(n0.net)}, ${sgn(n0.net - n1.net, money)} in 30 days.`); } }
+    else if (MZ.loaded) { const ac = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || personalId())); if (ac.length) { const [n0] = balanceSeries(ac, [today()]), [n1] = balanceSeries(ac, [addDays(today(), -30)]); L2.push(`<b>Money:</b> ${money(n0.cash)} in the bank and ${nwLabel(S.entity) === "Net assets" ? "net assets" : "a net worth"} of ${money(n0.net)}, ${sgn(n0.net - n1.net, money)} in 30 days.`); } }
     $("why").innerHTML = `<div class="lead">${lead}</div>` + L2.map((l) => `<div class="line">${l}</div>`).join("");
   }
   const row = (l, v, d) => `<div class="r"><span>${l}</span><b>${v}${d ? ` <small style="font-weight:500;margin-left:4px">${d}</small>` : ""}</b></div>`;
@@ -1943,7 +1951,7 @@ function openBuys() {
   $("ev").querySelectorAll("[data-bid]").forEach((tr) => tr.onclick = () => openBuy(tr.dataset.bid));
 }
 function openBuy(bid) {
-  const b = PZ.purch.find((x) => x.id === bid) ?? { entity_id: "fur_elise", business_id: "fur_elise", platform: "alibaba", supplier: "", order_ref: "", ordered_on: today(), received_on: "", status: "ordered", currency: "USD", fx_to_usd: 1, notes: "" };
+  const b = PZ.purch.find((x) => x.id === bid) ?? { entity_id: S.isHome === false ? (S.ents.find((e) => e.kind === "llc")?.id ?? personalId()) : "fur_elise", business_id: S.isHome === false ? (S.biz.find((x) => x.kind === "store")?.id ?? null) : "fur_elise", platform: "alibaba", supplier: "", order_ref: "", ordered_on: today(), received_on: "", status: "ordered", currency: "USD", fx_to_usd: 1, notes: "" };
   const lines = bid ? PZ.plines.filter((l) => l.purchase_id === bid).map((l) => ({ ...l })) : [{ kind: "product", description: "", qty: 1, amount: 0, product_id: "" }];
   const stores = S.biz.filter((x) => x.kind === "store");
   const prods = PZ.prods.filter((p) => !b.business_id || p.business_id === b.business_id).slice(0, 2000);
@@ -2498,7 +2506,7 @@ $("sAdd").onclick = () => {
   openDrawer(`<div class="evtop"><div><h3>Add an expense</h3><div class="evsum">For cash, checks, or anything a statement won't show.</div></div>${xBtn}</div>
   <div class="row2"><label class="f">Date<input id="xD" type="date" value="${today()}"></label><label class="f usd">Amount<input id="xA" type="number" step="0.01" min="0"></label></div>
   <label class="f">Paid to<input id="xM" placeholder="Such as Lakeview Animal Hospital"></label>
-  <div class="row2"><label class="f">Whose<select id="xE">${entOpts("personal")}</select></label><label class="f">Category<select id="xC">${catOpts("other")}</select></label></div>
+  <div class="row2"><label class="f">Whose<select id="xE">${entOpts(personalId())}</select></label><label class="f">Category<select id="xC">${catOpts("other")}</select></label></div>
   <div class="row2"><label class="f">Store or app (optional)<select id="xB"><option value="">None</option>${S.biz.filter((b) => b.kind !== "social").map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label><label class="f">Product (optional)<select id="xP"><option value="">None</option>${PZ.prods.slice(0, 1500).map((p) => `<option value="${esc(p.id)}">${esc(p.product_title + (p.variant_title ? " · " + p.variant_title : ""))}</option>`).join("")}</select></label></div>
   <label class="f">Note<input id="xN"></label><div class="btns"><button class="btn" id="xSave">Save</button></div>`);
   $("xM").addEventListener("change", () => { $("xC").value = guessCat($("xM").value, $("xE").value); });
@@ -2522,7 +2530,7 @@ function parseCsv(text) {
 async function hash(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 $("sImp").onclick = () => {
   openDrawer(`<div class="evtop"><div><h3>Import a statement</h3><div class="evsum">A CSV export from any bank or card. We read the date, description, and amount, skip payments and money coming in, and file each line by merchant. You can fix any category after.</div></div>${xBtn}</div>
-  <label class="f">Whose account<select id="iE">${entOpts("personal")}</select></label>
+  <label class="f">Whose account<select id="iE">${entOpts(personalId())}</select></label>
   <label class="f">Store this account pays for (optional)<select id="iB"><option value="">None</option>${S.biz.filter((b) => b.kind !== "social").map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>
   <div class="btns"><label class="btn" style="cursor:pointer">Choose a CSV<input type="file" id="iF" accept=".csv,text/csv" hidden></label></div><div id="iOut" class="evsum" style="margin-top:10px"></div>`);
   $("iF").onchange = async (ev) => {
@@ -3011,7 +3019,7 @@ async function connectBank(itemId) {
     alertMsg("Opening Plaid…"); await loadPlaid();
     const { data, error } = await sb.functions.invoke("profitist-plaid", { body: { action: "link_token", ...(itemId ? { item_id: itemId } : {}) } });
     if (error || !data?.link_token) throw new Error(data?.error || error?.message || "Plaid didn't answer.");
-    const ent = $("mFor")?.value || "personal";
+    const ent = $("mFor")?.value || personalId();
     window.Plaid.create({ token: data.link_token,
       onSuccess: async (public_token, meta) => {
         if (itemId) { alertMsg("Signed in again. Updating…"); await sb.functions.invoke("profitist-plaid", { body: { action: "sync", item_id: itemId } }); }
@@ -3813,7 +3821,7 @@ function spark(vals, w = 120, h = 30) {
 }
 const monthDays = (k) => { const [y, m] = k.split("-").map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), out = []; for (let d = 1; d <= n; d++) out.push(`${k}-${String(d).padStart(2, "0")}`); return out; };
 function homeKpis() {
-  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), tiles = [];
+  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || personalId())), tiles = [];
   if (accts.length) {
     const days = range(addDays(today(), -90), today()).filter((d, i, a) => i % 7 === 0 || i === a.length - 1), ser = balanceSeries(accts, days), now = ser.at(-1), m30 = balanceSeries(accts, [addDays(today(), -30)])[0];
     tiles.push({ l: nwLabel(S.entity), v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances", m: "nw" });
@@ -3862,11 +3870,11 @@ function openMoneyMath(metric, days, list = scopeBiz(), label = "") {
 }
 // net worth or net assets, and cash: every account and its latest balance
 function openBalMath(kind) {
-  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), d = today(), rows = accts.map((a) => ({ a, v: balanceSeries([a], [d])[0] })).filter((r) => kind !== "cash" || r.a.type === "depository");
+  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || personalId())), d = today(), rows = accts.map((a) => ({ a, v: balanceSeries([a], [d])[0] })).filter((r) => kind !== "cash" || r.a.type === "depository");
   const tot = balanceSeries(rows.map((r) => r.a), [d])[0], val = (r) => kind === "cash" ? r.v.cash : r.v.net;
   const grp = {}; for (const r of rows) (grp[r.a.type || "other"] ??= []).push(r);
   const body = Object.keys(ACCT_KIND).filter((t) => grp[t]).map((t) => `<div class="owc"><div class="txh"><b>${ACCT_KIND[t]}</b><span class="num">${grp[t].reduce((s, r) => s + val(r), 0) < 0 ? "−" : ""}${money(Math.abs(grp[t].reduce((s, r) => s + val(r), 0)), 2)}</span></div><table class="mtab">${grp[t].sort((x, y) => Math.abs(val(y)) - Math.abs(val(x))).map((r) => mrow(esc(r.a.nickname || r.a.name), `${val(r) < 0 ? "−" : ""}${money(Math.abs(val(r)), 2)}`, esc([r.a.institution, r.a.mask ? "··" + r.a.mask : "", entName(r.a.entity_id || "personal"), r.a.estimated ? "estimated" : ""].filter(Boolean).join(" · ")))).join("")}</table></div>`).join("");
-  const hidden = MZ.accts.filter((a) => a.hidden && inEnt(a.entity_id || "personal")), other = MZ.accts.filter((a) => !inEnt(a.entity_id || "personal")), left = [];
+  const hidden = MZ.accts.filter((a) => a.hidden && inEnt(a.entity_id || personalId())), other = MZ.accts.filter((a) => !inEnt(a.entity_id || personalId())), left = [];
   if (hidden.length) left.push(`${int(hidden.length)} hidden account${hidden.length === 1 ? "" : "s"}: ${esc(hidden.map((a) => a.nickname || a.name).join(", "))}`);
   if (other.length && S.entity !== "all") left.push(`${int(other.length)} account${other.length === 1 ? "" : "s"} belonging to other companies or to you personally`);
   if (kind === "cash") left.push("Credit cards, loans, and investments. Cash is bank balances only");
@@ -4420,7 +4428,7 @@ $("refresh").onclick = async () => {
   try {
     const { data: { session } } = await sb.auth.getSession();
     await Promise.all([
-      fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }),
+      S.isHome ? fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }) : null,
       MZ.accts.length ? sb.functions.invoke("profitist-plaid", { body: { action: "sync" } }).catch(() => null) : null]);
     MZ.loaded = false; PZ.loaded = false; CD.loaded = false; SZ.loaded = false; HZ.rerun = false;
     await load(); render(); if (document.querySelector(".view.on")?.dataset.view === "finances") drawMoney();
@@ -4449,11 +4457,27 @@ $("match").onchange = async (e) => {
 $("out").onclick = async (e) => { e.preventDefault(); await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
 // ---------- sign in ----------
+let PW_MODE = false;
+$("pwToggle").onclick = () => {
+  PW_MODE = !PW_MODE; $("pw").classList.toggle("hide", !PW_MODE); $("pw").required = PW_MODE;
+  $("f1Go").textContent = PW_MODE ? "Sign in" : "Continue with email"; $("pwToggle").textContent = PW_MODE ? "Email me a code instead" : "Use a password instead";
+  $("f1Note").classList.toggle("hide", PW_MODE); $("signMsg").textContent = ""; (PW_MODE ? $("pw") : $("em")).focus();
+};
+const sendCode = async (email) => {
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: "profitist://auth-callback" } });
+  if (error) { $("signMsg").textContent = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another code." : "We couldn't send a code to that email. Check it and try again."; return false; }
+  $("signMsg").textContent = "Check your email for a 6-digit code.";
+  $("f1").classList.add("hide"); $("f2").classList.remove("hide"); $("code").focus(); return true;
+};
 $("f1").onsubmit = async (e) => {
   e.preventDefault();
-  const { error } = await sb.auth.signInWithOtp({ email: $("em").value.trim(), options: { shouldCreateUser: false, emailRedirectTo: "profitist://auth-callback" } });
-  $("signMsg").textContent = error ? "That email can't sign in here." : "Check your email for a 6-digit code.";
-  if (!error) { $("f1").classList.add("hide"); $("f2").classList.remove("hide"); $("code").focus(); }
+  const email = $("em").value.trim(), btn = $("f1Go"); btn.disabled = true;
+  try {
+    if (!PW_MODE) { await sendCode(email); return; }
+    const { error } = await sb.auth.signInWithPassword({ email, password: $("pw").value });
+    if (error) { $("signMsg").innerHTML = `That email and password didn't match. <a href="#" id="pwCode">Email me a code instead</a>`; $("pwCode").onclick = (ev) => { ev.preventDefault(); sendCode(email); }; return; }
+    gate();
+  } finally { btn.disabled = false; }
 };
 $("f2").onsubmit = async (e) => {
   e.preventDefault();
@@ -4461,6 +4485,28 @@ $("f2").onsubmit = async (e) => {
   if (error) { $("signMsg").textContent = "That code didn't work. Try again or request a new one."; return; }
   gate();
 };
+
+// ---------- first run: a private workspace for someone new ----------
+const suSync = () => { const h = $("suKind").value === "household"; $("suName").classList.toggle("hide", h); $("suNameL").classList.toggle("hide", h); };
+$("suKind").onchange = suSync;
+function showSetup() {
+  $("app").classList.add("hide"); $("signin").classList.remove("hide");
+  ["f1", "f2", "f3"].forEach((id) => $(id).classList.add("hide")); $("f5").classList.remove("hide");
+  $("signMsg").textContent = ""; suSync(); $("suName").focus();
+}
+$("f5").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("suGo"), kind = $("suKind").value, name = kind === "household" ? null : ($("suName").value.trim() || null), pw = $("suPw").value;
+  if (pw && pw.length < 8) { $("signMsg").textContent = "Passwords need 8 or more characters."; return; }
+  btn.disabled = true; $("signMsg").textContent = "Setting things up…";
+  try {
+    const { error } = await sb.rpc("profitist_start", { p_name: name, p_kind: kind });
+    if (error) { $("signMsg").textContent = /function|schema cache/i.test(error.message) ? "New accounts aren't open yet. Check back soon." : error.message; return; }
+    if (pw) { const r = await sb.auth.updateUser({ password: pw }); if (r.error) $("signMsg").textContent = "Your Profitist is ready, but the password didn't save. You can add one later in Settings."; }
+    $("f5").classList.add("hide"); await start();
+  } finally { btn.disabled = false; }
+};
+$("suOut").onclick = async () => { await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
 // ---------- two-step sign-in: an authenticator code after the email code, before any data loads ----------
 const verifiedTotp = async () => { const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error; return (data?.totp ?? []).find((f) => f.status === "verified") ?? null; };
@@ -4628,7 +4674,9 @@ async function ask(q) {
   } catch (e) { $("askWait").outerHTML = `<div class="a"><p>${esc(e.message)}</p></div>`; }
   $("askGo").disabled = false;
 }
-$("askChips").innerHTML = CHIPS.map((c) => `<button class="chip" type="button">${esc(c)}</button>`).join("");
+const GENERIC_CHIPS = ["How can I get more out of my credit cards?", "Which subscriptions could I cut?", "What did I spend the most on last month?", "How do my sales this month compare with last month?", "Which products sold best in the last 30 days?", "What were my sales by channel last month?"];
+const chips = () => { $("askChips").innerHTML = (DEMO || S.isHome !== false ? CHIPS : GENERIC_CHIPS).map((c) => `<button class="chip" type="button">${esc(c)}</button>`).join(""); };
+chips();
 $("askChips").onclick = (e) => { if (e.target.classList.contains("chip")) ask(e.target.textContent); };
 $("askForm").onsubmit = (e) => { e.preventDefault(); const q = $("askQ").value.trim(); if (q) { $("askQ").value = ""; ask(q); } };
 
@@ -4737,9 +4785,9 @@ function initReports() {
 async function start() {
   try { await load(); }
   catch (err) { $("signin").classList.remove("hide"); $("app").classList.add("hide"); $("signMsg").textContent = "This account doesn't have access."; return; }
-  if (!DEMO && !S.ents.length) { $("signin").classList.remove("hide"); $("signMsg").textContent = "This account doesn't have access."; await sb.auth.signOut({ scope: "local" }); return; }
+  if (!DEMO && !S.ents.length) return showSetup();
   $("signin").classList.add("hide"); $("app").classList.remove("hide");
-  ents(); render(); initReports();
+  ents(); render(); initReports(); chips();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
 }
 // ---------- collapsible sections: tap a heading to fold it; choices are kept on this device ----------
