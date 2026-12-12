@@ -370,11 +370,12 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <p>Every business, every number, on one screen.</p>
   <form id="f1"><input id="em" type="email" placeholder="Your email" autocomplete="username email" required><input id="pw" type="password" class="hide" placeholder="Password" autocomplete="current-password"><button class="btn" id="f1Go">Continue with email</button><button class="btn ghost" type="button" id="pwToggle">Use a password instead</button><button class="btn ghost hide" type="button" id="pwForgot">Forgot or never set a password?</button><p class="s" id="f1Note" style="margin:10px 0 0">New here? Enter your email and we'll send a code. Your account is made when you sign in.</p></form>
   <form id="f5" class="hide"><h2 style="margin:0 0 4px;font-size:20px">Set up your Profitist</h2><p class="s" style="margin:0 0 12px">Everything you add stays private to you.</p>
-    <label class="s" for="suKind">What do you run?</label><select id="suKind"><option value="store">An online shop</option><option value="service">Services or freelance work</option><option value="app">Apps</option><option value="household">Just my household money</option></select>
+    <label class="s" for="suKind">What do you run?</label><select id="suKind"><option value="store">An online shop (Shopify, Etsy, Amazon, and others)</option><option value="retail">A shop, booth, or market stand in person</option><option value="wholesale">Wholesale or making products for other shops</option><option value="service">Services, freelance, or consulting</option><option value="creator">Content creator (brand deals, ads, affiliate)</option><option value="app">Apps or software</option><option value="shopify_app">Shopify apps</option><option value="other">Another kind of business</option><option value="household">No business, just my household money</option></select>
     <label class="s" for="suName" id="suNameL">Business name (optional)</label><input id="suName" maxlength="80" placeholder="Your business name" autocomplete="organization">
     <label class="s" for="suPw">Add a password (optional)</label><input id="suPw" type="password" minlength="8" placeholder="8 or more characters" autocomplete="new-password">
     <button class="btn" id="suGo">Start</button><button class="btn ghost" type="button" id="suOut">Use another email</button></form>
   <form id="f2" class="hide"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required><button class="btn">Sign in</button><button class="btn ghost" type="button" id="reCode">Send a new code</button><button class="btn ghost" type="button" id="f2Pw">Sign in with a password instead</button><button class="btn ghost" type="button" id="f2Out">Use another email</button></form>
+  <form id="f7" class="hide"><h2 style="margin:0 0 4px;font-size:20px">Create a password</h2><p class="s" style="margin:0 0 12px">Next time, sign in with your email and this password. No code needed.</p><input id="nPw" type="password" minlength="8" placeholder="8 or more characters" autocomplete="new-password" required><button class="btn" id="f7Go">Save password</button><button class="btn ghost" type="button" id="f7Skip">Not now</button></form>
   <form id="f6" class="hide"><p class="s" style="margin:0 0 10px" id="f6Note">We emailed you a 6-digit code. Enter it with your new password.</p><input id="rCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required><input id="rPw" type="password" minlength="8" placeholder="New password, 8 or more characters" autocomplete="new-password" required><button class="btn" id="f6Go">Save password and sign in</button><button class="btn ghost" type="button" id="reReset">Send a new code</button><button class="btn ghost" type="button" id="f6Out">Back to sign in</button></form>
   <form id="f3" class="hide"><input id="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code from your authenticator app" required><button class="btn">Continue</button><button class="btn ghost" type="button" id="f3Out">Use another email</button></form>
   <div id="bye" class="hide"><p style="margin:0">Your account is deleted. Thanks for using The Profitist.</p></div>
@@ -536,6 +537,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 
     <section><h2>Layout</h2><div class="card rows"><div class="r"><div>Numbers, chart, and cards<div class="s">Your choices are saved on this device.</div></div><button class="btn ghost" id="resetLayout" style="padding:7px 14px;font-size:13px">Reset to default</button></div></div></section>
 
+    <section><h2>Password</h2><div class="card"><div class="rows"><div class="r"><div>Sign in with your email and a password<div class="s">Set one here, or change the one you have.</div></div></div></div><form class="mfarow" id="setPw"><input id="setPwIn" type="password" minlength="8" placeholder="New password, 8 or more characters" autocomplete="new-password" required><button class="btn" id="setPwGo">Save password</button></form><div class="s hide" id="setPwMsg" style="font-size:13px;margin-top:8px"></div></div></section>
     <section><h2>Two-step sign-in</h2><div class="card" id="mfaCard"><div class="s" style="font-size:13px;color:var(--mute)">Checking your sign-in settings…</div></div></section>
 
     <section><h2>Delete account</h2><div class="card rows"><div class="r"><div>Delete your Profitist account<div class="s">This removes your account, your connections, and all your numbers for good.</div></div><button class="btn danger" id="delAcct" style="padding:7px 14px;font-size:13px">Delete account</button></div><div id="delStep"></div><div class="mfaerr hide" id="delMsg"></div></div></section>
@@ -4464,12 +4466,13 @@ $("pwToggle").onclick = () => {
   $("f1Go").textContent = PW_MODE ? "Sign in" : "Continue with email"; $("pwToggle").textContent = PW_MODE ? "Email me a code instead" : "Use a password instead";
   $("f1Note")?.classList.toggle("hide", PW_MODE); $("pwForgot").classList.toggle("hide", !PW_MODE); $("signMsg").textContent = ""; (PW_MODE ? $("pw") : $("em")).focus();
 };
+const waitMsg = (m) => { const n = +((/(\d+)\s*second/i.exec(m || "") || [])[1] || 60); return `We just sent you a code. You can ask for another in ${n} seconds. The last code still works, so check your email first.`; };
 // Flip to true once the workspaces SQL (profitist_start) is live.
 const OPEN_SIGNUP = false;
 if (!OPEN_SIGNUP) $("f1Note")?.remove();
 const sendCode = async (email) => {
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: OPEN_SIGNUP, emailRedirectTo: "profitist://auth-callback" } });
-  if (error) { $("signMsg").textContent = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another code." : !OPEN_SIGNUP && /signup|not allowed|not found/i.test(error.message) ? "New accounts aren't open yet. Check back soon." : "We couldn't send a code to that email. Check it and try again."; return false; }
+  if (error) { $("signMsg").textContent = /rate|seconds/i.test(error.message) ? waitMsg(error.message) : !OPEN_SIGNUP && /signup|not allowed|not found/i.test(error.message) ? "New accounts aren't open yet. Check back soon." : "We couldn't send a code to that email. Check it and try again."; return false; }
   $("signMsg").textContent = "Check your email for a 6-digit code. It works for 15 minutes.";
   $("f1").classList.add("hide"); $("f2").classList.remove("hide"); $("code").focus(); return true;
 };
@@ -4479,6 +4482,7 @@ $("f1").onsubmit = async (e) => {
   try {
     if (!PW_MODE) { await sendCode(email); return; }
     const { error } = await sb.auth.signInWithPassword({ email, password: $("pw").value });
+    if (!error) sb.auth.updateUser({ data: { pw_set: true } }).catch(() => {});
     if (error) { $("signMsg").innerHTML = `That email and password didn't match. <a href="#" id="pwCode">Email me a code instead</a>`; $("pwCode").onclick = (ev) => { ev.preventDefault(); sendCode(email); }; return; }
     gate();
   } finally { btn.disabled = false; }
@@ -4487,7 +4491,7 @@ $("f2").onsubmit = async (e) => {
   e.preventDefault();
   const { error } = await sb.auth.verifyOtp({ email: $("em").value.trim(), token: $("code").value.trim(), type: "email" });
   if (error) { $("signMsg").textContent = "That code didn't work or has expired. Use the code in the newest email, or tap Send a new code."; return; }
-  gate();
+  ASK_PW = true; gate();
 };
 const signBack = () => { ["f2", "f6"].forEach((id) => $(id).classList.add("hide")); $("f1").classList.remove("hide"); $("signMsg").textContent = ""; $("code").value = ""; };
 const cooldown = (btn) => { btn.disabled = true; let n = 30; const t0 = btn.textContent; const tick = () => { if (n <= 0) { btn.disabled = false; btn.textContent = t0; return; } btn.textContent = `Send a new code (${n--})`; setTimeout(tick, 1000); }; tick(); };
@@ -4497,7 +4501,7 @@ $("f2Pw").onclick = () => { signBack(); if (!PW_MODE) $("pwToggle").click(); };
 const sendReset = async (email) => {
   if (!email) { $("signMsg").textContent = "Type your email first."; $("em").focus(); return false; }
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: "https://theprofitist.app/app/" });
-  if (error) { $("signMsg").textContent = /rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another code." : "We couldn't send a code to that email. Check it and try again."; return false; }
+  if (error) { $("signMsg").textContent = /rate|seconds/i.test(error.message) ? waitMsg(error.message) : "We couldn't send a code to that email. Check it and try again."; return false; }
   $("f1").classList.add("hide"); $("f2").classList.add("hide"); $("f6").classList.remove("hide"); $("signMsg").textContent = ""; $("rCode").focus(); return true;
 };
 $("pwForgot").onclick = () => sendReset($("em").value.trim());
@@ -4509,7 +4513,7 @@ $("f6").onsubmit = async (e) => {
   try {
     const { error } = await sb.auth.verifyOtp({ email: $("em").value.trim(), token: $("rCode").value.trim(), type: "recovery" });
     if (error) { $("signMsg").textContent = "That code didn't work or has expired. Use the code in the newest email, or tap Send a new code."; return; }
-    const { error: e2 } = await sb.auth.updateUser({ password: $("rPw").value });
+    const { error: e2 } = await sb.auth.updateUser({ password: $("rPw").value, data: { pw_set: true } });
     if (e2) { $("signMsg").textContent = /weak|short|least/i.test(e2.message || "") ? "Pick a longer password, 8 or more characters." : "You're signed in, but we couldn't save the password. Try again in Settings."; }
     $("rPw").value = ""; gate();
   } finally { btn.disabled = false; }
@@ -4531,7 +4535,7 @@ $("f5").onsubmit = async (e) => {
   try {
     const { error } = await sb.rpc("profitist_start", { p_name: name, p_kind: kind });
     if (error) { $("signMsg").textContent = /function|schema cache/i.test(error.message) ? "New accounts aren't open yet. Check back soon." : error.message; return; }
-    if (pw) { const r = await sb.auth.updateUser({ password: pw }); if (r.error) $("signMsg").textContent = "Your Profitist is ready, but the password didn't save. You can add one later in Settings."; }
+    if (pw) { const r = await sb.auth.updateUser({ password: pw, data: { pw_set: true } }); if (r.error) $("signMsg").textContent = "Your Profitist is ready, but the password didn't save. You can add one later in Settings."; }
     $("f5").classList.add("hide"); await start();
   } finally { btn.disabled = false; }
 };
@@ -4811,10 +4815,46 @@ function initReports() {
   runReport();
 }
 
+let ASK_PW = false;
+async function askPassword() {
+  if (DEMO || !ASK_PW) return false;
+  ASK_PW = false;
+  try { const { data } = await sb.auth.getUser(); if (!data?.user || data.user.user_metadata?.pw_set) return false; } catch { return false; }
+  $("app").classList.add("hide"); $("signin").classList.remove("hide");
+  ["f1", "f2", "f3", "f5", "f6"].forEach((id) => $(id).classList.add("hide")); $("f7").classList.remove("hide");
+  $("signMsg").textContent = ""; $("nPw").value = ""; $("nPw").focus(); return true;
+}
+$("f7").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("f7Go"); btn.disabled = true;
+  try {
+    const { error } = await sb.auth.updateUser({ password: $("nPw").value, data: { pw_set: true } });
+    if (error) { $("signMsg").textContent = /weak|short|least|characters/i.test(error.message || "") ? "Pick a longer password, 8 or more characters." : "We couldn't save that password. Try again, or tap Not now."; return; }
+    $("nPw").value = ""; $("f7").classList.add("hide"); start();
+  } finally { btn.disabled = false; }
+};
+$("setPw").onsubmit = async (e) => {
+  e.preventDefault();
+  const m = $("setPwMsg"), btn = $("setPwGo"); btn.disabled = true; m.classList.remove("hide");
+  try {
+    const { error } = await sb.auth.updateUser({ password: $("setPwIn").value, data: { pw_set: true } });
+    m.textContent = error ? (/aal|factor|mfa/i.test(error.message || "") ? "Sign out and back in with your authenticator code, then try again." : /weak|short|least|characters/i.test(error.message || "") ? "Pick a longer password, 8 or more characters." : "We couldn't save that password. Try again.") : "Saved. Next time you can sign in with your email and this password.";
+    if (!error) $("setPwIn").value = "";
+  } finally { btn.disabled = false; }
+};
+$("f7Skip").onclick = () => { $("f7").classList.add("hide"); start(); };
 async function start() {
+  if (await askPassword()) return;
   try { await load(); }
   catch (err) { $("signin").classList.remove("hide"); $("app").classList.add("hide"); $("signMsg").textContent = "This account doesn't have access."; return; }
-  if (!DEMO && !S.ents.length) return showSetup();
+  if (!DEMO && !S.ents.length) {
+    if (OPEN_SIGNUP) return showSetup();
+    $("app").classList.add("hide"); $("signin").classList.remove("hide");
+    ["f2", "f3", "f5", "f6", "f7"].forEach((id) => $(id).classList.add("hide")); $("f1").classList.remove("hide");
+    await sb.auth.signOut({ scope: "local" });
+    $("signMsg").textContent = "That email doesn't have a Profitist yet, and new accounts aren't open yet. Try the email your Profitist is under.";
+    return;
+  }
   $("signin").classList.add("hide"); $("app").classList.remove("hide");
   ents(); render(); initReports(); chips();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
