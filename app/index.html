@@ -390,7 +390,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
     </div>
     <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
     <div class="bar" id="ovBar">
-      <label class="ppill"><select id="periodSel" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><optgroup label="Calendar"><option value="mtd" selected>This month</option><option value="lm">Last month</option><option value="qtd">This quarter</option><option value="lq">Last quarter</option><option value="ytd">Year to date</option><option value="ly">Last year</option></optgroup><option value="custom">Custom dates…</option></select></label>
+      <label class="ppill"><select id="periodSel" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><optgroup label="Calendar"><option value="mtd" selected>This month</option><option value="lm">Last month</option><option value="qtd">This quarter</option><option value="lq">Last quarter</option><option value="ytd">Year to date</option><option value="ly">Last year</option></optgroup><option value="all">All time</option><option value="custom">Custom dates…</option></select></label>
         <span id="pCustom" class="pcustom hide"><input type="date" id="pFrom" aria-label="From"><span>to</span><input type="date" id="pTo" aria-label="To"></span>
       <div class="seg" id="entity"></div>
     </div>
@@ -409,7 +409,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
         <div id="imList"></div></div></section>
       <section><h2>What's in the works <small>Money and time going in, and when each may pay off</small></h2><div class="card mn" id="homeWorks"></div></section>
       <div class="two" style="margin-top:12px">
-        <section style="margin-top:0"><h2>Profit by month <label class="ppill" style="margin-left:auto"><select id="hProfitPer" aria-label="Months"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="homeProfit"></div></section>
+        <section style="margin-top:0"><h2>Profit by month <label class="ppill" style="margin-left:auto"><select id="hProfitPer" aria-label="Months"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option><option value="all">All time</option></select></label></h2><div class="card mn" id="homeProfit"></div></section>
         <section style="margin-top:0"><h2>Best and slowest <label class="ppill" style="margin-left:auto"><select id="hBestPer" aria-label="Period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option><option value="ytd">This year</option><option value="ly">Last year</option><option value="all">All time</option><option value="custom">Custom…</option></select></label></h2>
           <div class="bfil"><select id="hBestWho" aria-label="Whose products"></select><span id="hBestCus" class="hide"><input type="date" id="hBestFrom" aria-label="From"> to <input type="date" id="hBestTo" aria-label="To"></span></div><div class="card mn" id="homeBest"></div></section>
       </div>
@@ -423,7 +423,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company, and what you decided</small></h2><div class="card mn" id="mPB"></div></section>
       <section id="cardSec"><h2>Credit cards <small>Fees, rewards, benefits, and cards you don't use</small></h2><div class="card mn" id="mCards"></div></section>
       <section id="subSec"><h2>Subscriptions <small>App Store, trials, and every repeating charge</small></h2><div class="card mn" id="mSubs"></div></section>
-      <section><h2>Cash flow <small>Money in and out each month</small><label class="ppill" style="margin-left:auto"><select id="flowPer" aria-label="Period"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="mFlow"></div></section>
+      <section><h2>Cash flow <small>Money in and out each month</small><label class="ppill" style="margin-left:auto"><select id="flowPer" aria-label="Period"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option><option value="all">All time</option></select></label></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
           <div class="ctl3"><label class="ppill"><select id="sPeriod" aria-label="Period"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="mtd">This month</option><option value="lm">Last month</option><option value="ytd">Year to date</option><option value="ly">Last year</option></select></label><label class="ppill"><select id="sBy" aria-label="Break down by"><option value="biz">By business</option><option value="platform">By platform</option><option value="product">By product</option><option value="merchant">By merchant</option></select></label><span class="sp"></span><button class="btn ghost" id="sImp">Import a statement</button><button class="btn" id="sAdd">Add an expense</button></div>
@@ -613,6 +613,24 @@ async function ensureFrom(from) {
   const older = await fetchMetrics(from, addDays(S.loadedFrom, -1));
   S.metrics = older.concat(S.metrics); S.loadedFrom = from;
 }
+// All time starts on the first day with numbers (not before 2022), the same rule as the iPhone app.
+const ALL_FLOOR = "2022-01-01";
+async function allTimeStart() {
+  if (S.allStart) return S.allStart;
+  let d = null;
+  if (DEMO) d = S.metrics.filter((m) => m.value).map((m) => m.day).sort()[0];
+  else {
+    const r = await sb.from("profitist_metrics").select("day").neq("value", 0).gte("day", ALL_FLOOR).order("day").limit(1);
+    d = r.data?.[0]?.day;
+  }
+  S.allStart = d && d > ALL_FLOOR ? d : ALL_FLOOR;
+  return S.allStart;
+}
+/** Months from k0 (YYYY-MM) through this month. */
+function monthsFrom(k0) { const out = [], end = today().slice(0, 7); for (let k = k0; k <= end; k = monthStart(k + "-01", 1).slice(0, 7)) out.push(k); return out; }
+function lastMonths(n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); out.push(d.toISOString().slice(0, 7)); } return out; }
+/** Long month charts label every few months so the names never crowd. */
+const monthTick = (n, i) => n <= 12 || i % Math.ceil(n / 12) === 0 || i === n - 1;
 
 function demo() {
   $("demoNote").classList.remove("hide");
@@ -660,6 +678,8 @@ function periodDays(p) {
   if (p === "today") return [[t], [], "So far today"];
   // to-date and rolling periods count full days only, so a part day never drags a trend down
   const [a, b] = p.startsWith("range:") ? p.slice(6).split(":") : presetRange(p);
+  // All time has nothing before it to compare against, like the iPhone app
+  if (p === "all") return [range(a, b), [], `Since ${fmtDay(a)}`];
   const [pa, pb] = samePeriodBefore(p, a, b);
   const vs = { mtd: "vs the same days last month", qtd: "vs the same days last quarter", ytd: "vs the same days last year", lm: "vs the month before", lq: "vs the quarter before", ly: "vs the year before" }[p]
     ?? (/^\d+$/.test(p) ? `vs the ${p} days before` : `vs ${fmtDay(pa)} to ${fmtDay(pb)}`);
@@ -876,8 +896,9 @@ function marketingLine(days, list, A, B) {
 function drawWhy(days, prev, vs, list, A, B) {
   const L2 = [], stores = list.some((b) => b.kind === "store"), apps = list.some((b) => b.kind === "app");
   if (!B) {
-    $("why").innerHTML = `<div class="lead">So far today: ${money(A.revenue)} revenue${stores ? ` from ${int(A.orders)} orders` : ""}.</div><div class="line">Pick a longer period to see what changed and why.</div>`;
-    $("whyNote").textContent = "So far today";
+    const all = S.period === "all";
+    $("why").innerHTML = `<div class="lead">${all ? `Since ${fmtDay(days[0])}` : "So far today"}: ${money(A.revenue)} revenue${stores ? ` from ${int(A.orders)} orders` : ""}.</div><div class="line">${all ? "All time has no period before it to compare. Pick a shorter period to see what changed and why." : "Pick a longer period to see what changed and why."}</div>`;
+    $("whyNote").textContent = all ? "All time" : "So far today";
   } else {
     const dr = A.revenue - B.revenue, dp = A.profit - B.profit, dc = A.costs - B.costs;
     $("whyNote").textContent = vs.replace(/^vs /, "Compared with ");
@@ -1409,7 +1430,7 @@ async function loadPZ(force) {
     sb.from("profitist_purchase_lines").select("*").then((r) => r.data ?? []),
     sb.from("profitist_inventory_adjust").select("*").order("day").then((r) => r.data ?? []),
     sb.from("profitist_price_checks").select("*").order("checked_at", { ascending: false }).limit(500).then((r) => r.data ?? []),
-    pageAll(() => sb.from("profitist_expenses").select("*").gte("day", addDays(today(), -800)).order("day")),
+    pageAll(() => sb.from("profitist_expenses").select("*").gte("day", ALL_FLOOR).order("day")),
     sb.from("profitist_categories").select("*").order("sort").then((r) => r.data ?? []),
     sb.from("profitist_category_rules").select("*").order("priority").then((r) => r.data ?? [])]);
   // The Stockist shares these tables: keep only the home workspace (the owner's own business) here.
@@ -2901,7 +2922,7 @@ async function loadMZ(force) {
     pageAll(() => sb.from("profitist_balances").select("account_id,day,balance").gte("day", from).order("day")),
     sb.from("profitist_holdings").select("*").gte("day", addDays(today(), -14)).order("day", { ascending: false }).then((r) => r.data ?? []),
     pageAll(() => sb.from("profitist_inv_txns").select("*").order("day")),
-    pageAll(() => sb.from("profitist_income").select("*").gte("day", from).order("day")),
+    pageAll(() => sb.from("profitist_income").select("*").gte("day", ALL_FLOOR).order("day")),
     sb.from("profitist_context").select("*").then((r) => r.data ?? []),
     sb.functions.invoke("profitist-plaid", { body: { action: "status" } }).then((r) => r.data ?? {}).catch(() => ({}))]);
   const latest = {}; for (const h of hold) latest[h.account_id] ??= h.day;
@@ -3043,7 +3064,10 @@ function flowRows() {
   return { out, inn };
 }
 function drawFlow() {
-  const { out, inn } = flowRows(), months = [], nM = +homePer("flow", "12"); for (let i = nM - 1; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const { out, inn } = flowRows(), fp = homePer("flow", "12");
+  // All time starts at the first month with money in or out (not before 2022)
+  const first = [...inn, ...out].map((r) => r.day).filter((d) => d >= ALL_FLOOR).sort()[0];
+  const months = fp === "all" ? monthsFrom((first ?? today()).slice(0, 7)) : lastMonths(+fp), nM = months.length;
   const M = Object.fromEntries(months.map((k) => [k, { i: 0, o: 0 }])); for (const r of inn) if (M[mKey(r.day)]) M[mKey(r.day)].i += r.amount; for (const r of out) if (M[mKey(r.day)]) M[mKey(r.day)].o += r.amount;
   const el = $("mFlow"); if (!inn.length && !out.length) { el.innerHTML = `<div class="empty">Appears once your banks are connected.</div>`; return; }
   const full = months.slice(-4, -1), avgI = full.reduce((s, k) => s + M[k].i, 0) / 3, avgO = full.reduce((s, k) => s + M[k].o, 0) / 3, max = Math.max(...months.map((k) => Math.max(M[k].i, M[k].o)), 1);
@@ -3051,7 +3075,7 @@ function drawFlow() {
   const up = upcoming(out);
   el.innerHTML = `<div class="mtop"><div><div class="l">Kept each month, last 3 full months</div><div class="big num">${money(avgI - avgO)}</div><div class="s">In ${money(avgI)} · out ${money(avgO)}${avgI ? ` · you keep ${Math.round((avgI - avgO) / avgI * 100)}%` : ""}</div></div>
     <div class="mkv"><div><span>${mName(months.at(-1), true)} so far</span><b class="num">${sgn(cur.i - cur.o, money)}</b></div><div><span>Day ${dom} of ${dim}</span><b class="num" style="font-weight:500">In ${money(cur.i)} · out ${money(cur.o)}</b></div></div></div>
-    <div class="mbars" style="grid-template-columns:repeat(${months.length},1fr);gap:${nM > 12 ? 3 : 6}px">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : nM > 12 && n % 2 ? "" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
+    <div class="mbars" style="grid-template-columns:repeat(${months.length},1fr);gap:${nM > 12 ? 3 : 6}px">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : monthTick(nM, n) ? (nM > 12 ? mName(k) : mName(k).slice(0, 3)) : ""}</small></button>`).join("")}</div>
     <div class="legend"><span><i style="background:#1E6B4F"></i>Money in</span><span><i style="background:#C9BFAE"></i>Money out</span><span>Transfers between your own accounts and card payments aren't counted.</span></div>
     ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr data-chg="${esc(u.who)}" data-next="${u.next}" style="cursor:pointer"><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}${u.rose ? ` · up ${money(u.rose)} lately` : ""}</small></td><td class="num">${money(u.amount)}<small class="chev">›</small></td></tr>`).join("")}</table>` : ""}`;
 }
@@ -4037,7 +4061,11 @@ function homeStory() {
     <p class="s" style="font-size:12px;margin-top:8px">Written ${fmtDay(String(s.as_of || s.at).slice(0, 10))} from current news. Perspective, not financial advice.</p>`;
 }
 function homeProfit() {
-  const n = +homePer("hprofit", "6"), months = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const hp = homePer("hprofit", "6");
+  if (hp === "all" && !S.allStart) { allTimeStart().then(homeProfit, () => {}); return; }
+  const months = hp === "all" ? monthsFrom(S.allStart.slice(0, 7)) : lastMonths(+hp), n = months.length;
+  // older months need their days loaded first
+  if (!DEMO && S.loadedFrom && months[0] + "-01" < S.loadedFrom && !HZ.profitLoading) { HZ.profitLoading = true; ensureFrom(months[0] + "-01").then(() => { HZ.profitLoading = false; homeProfit(); }, () => { HZ.profitLoading = false; }); }
   const list = scopeBiz(), y = addDays(today(), -1);
   const per = months.map((k) => { const all = monthDays(k), days = all.filter((d) => d <= y), A = days.length ? calc(days, list) : { profit: 0 }, live = all.at(-1) > y;
     return { k, name: mName(k, true), v: A.profit ?? 0, live, pace: live && days.length ? (A.profit ?? 0) / days.length * all.length : null }; });
@@ -4045,7 +4073,7 @@ function homeProfit() {
   const bars = per.map((p, i) => { const x = i * bw + bw * .18, w = bw * .64, top = yv(Math.max(0, p.v)), h = Math.max(2, Math.abs(yv(p.v) - yv(0)));
     return `${p.pace != null && p.pace > p.v ? `<rect x="${x}" y="${yv(p.pace)}" width="${w}" height="${yv(0) - yv(p.pace)}" rx="4" fill="none" stroke="var(--up)" stroke-dasharray="4 3" opacity=".7"/>` : ""}<rect x="${x}" y="${p.v >= 0 ? top : yv(0)}" width="${w}" height="${h}" rx="4" fill="${p.v >= 0 ? "var(--up)" : "var(--down)"}" opacity="${p.live ? .35 : 1}"/><rect class="hit" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(`${p.name}${p.live ? " (so far)" : ""}\nProfit: ${money(p.v)}${p.pace != null ? `\nOn pace for ${money(p.pace)}` : ""}`)}"/>`; }).join("");
   $("homeProfit").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Estimated profit by month"><line x1="0" x2="${W}" y1="${yv(0)}" y2="${yv(0)}" stroke="#D6D3CE"/>${bars}</svg>
-    <div class="hx">${per.map((p) => `<span>${esc(mName(p.k))}</span>`).join("")}</div>
+    <div class="hx">${per.map((p, i) => `<span>${monthTick(n, i) ? esc(mName(p.k)) : ""}</span>`).join("")}</div>
     <div class="note">Estimated profit across ${S.entity === "all" ? "every business" : esc(entName(S.entity))}. The current month is light, with a dashed outline where it's on pace to finish.</div>`;
 }
 // Best and slowest sellers: any period (lines older than the 120 days already loaded are fetched on demand), and whose products (Dec 8: my brands vs. vendors)
@@ -4193,10 +4221,10 @@ function render() {
   $("chartMetric").innerHTML = metricOptions(mid); $("cardMetric").innerHTML = metricOptions(L.cards); $("chartCmp").checked = !!L.cmp; $("chartView").value = L.view || "bar";
   $("chartTitle").textContent = M.label; $("mainKeyT").textContent = M.label;
   const cdays = days.length >= 14 ? days : range(addDays(today(), -29), today());
-  $("chartNote").textContent = (days.length < 14 ? "Last 30 days" : `${fmtDay(days[0])} to ${fmtDay(days[days.length - 1])}` + (days.length > 400 ? ", by month" : days.length > 92 ? ", by week" : ", by day")) + (M.hint ? `. ${M.hint}.` : ".");
+  $("chartNote").textContent = (days.length < 14 ? "Last 30 days" : `${fmtDay(days[0])} to ${fmtDay(days[days.length - 1])}` + (S.period === "all" || days.length > 400 ? ", by month" : days.length > 92 ? ", by week" : ", by day")) + (M.hint ? `. ${M.hint}.` : ".");
   // long periods show one bar per calendar week (or month past a year). A bar for a period still in progress
   // (or cut off by the range) is drawn light, with a dashed line where it's on pace to finish, so trends never fake a drop.
-  const unit = cdays.length > 400 ? "month" : cdays.length > 92 ? "week" : "day";
+  const unit = S.period === "all" || cdays.length > 400 ? "month" : cdays.length > 92 ? "week" : "day";
   const keyOf = (d) => unit === "day" ? d : unit === "month" ? d.slice(0, 7) : weekStart(d);
   const bucketize = (ds) => { const out = []; for (const d of ds) { const k = keyOf(d); if (out.length && out[out.length - 1].k === k) out[out.length - 1].days.push(d); else out.push({ k, days: [d] }); } return out; };
   const buckets = bucketize(cdays), dayFrac = todayFraction(), showAds = mid === "revenue" || mid === "profit";
@@ -4307,6 +4335,7 @@ async function setPeriod(p) {
   const custom = p.startsWith("range:");
   $("periodSel").value = custom ? "custom" : p;
   $("pCustom").classList.toggle("hide", !custom);
+  if (p === "all") { try { await allTimeStart(); } catch { /* falls back to 2022 */ } }
   const [days, prev] = periodDays(p);
   try { await ensureFrom(prev[0] ?? days[0]); } catch { /* show what's loaded */ }
   render();
@@ -4731,6 +4760,7 @@ function presetRange(p) {
     case "lq": return [D3(y, q * 3 - 2, 1), D3(y, q * 3 + 1, 0)];
     case "ytd": return upTo(D3(y, 1, 1));
     case "ly": return [D3(y - 1, 1, 1), D3(y - 1, 12, 31)];
+    case "all": return upTo(S.allStart || ALL_FLOOR);
     default: return [addDays(y0, -(Number(p) - 1)), y0];
   }
 }
