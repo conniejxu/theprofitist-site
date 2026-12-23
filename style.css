@@ -26,3 +26,9 @@ h2{font:400 28px/1.2 "Instrument Serif",Georgia,serif;margin:36px 0 10px;text-wr
 ul{padding-left:20px}li{margin:4px 0}
 footer{margin:48px 0 32px;font-size:13px;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 14px}
+header a.brand,header nav a{white-space:nowrap}
+.grid{gap:0 28px}
+.grid .card{background:none;border-radius:0;border-top:1px solid rgba(23,35,29,.14);padding:14px 0 16px}
+@media (max-width:420px){header nav .wide{display:none}.hero{padding:30px 22px}.pill{font-size:12px}}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
