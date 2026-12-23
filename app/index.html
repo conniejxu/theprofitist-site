@@ -360,6 +360,8 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .stk.subt td:nth-child(4){grid-column:1/-1}.stk.subt td:nth-child(4) .link{display:inline-block!important;margin:6px 16px 0 0!important}
 #mPB .mtab tr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}#mPB .mtab td{border:0;padding:0}#mPB .mtab td:first-child{flex:1 1 60%}#mPB .mtab td:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}#mPB .mtab tr{padding:10px 0;border-bottom:1px solid var(--line)}
 }
+
+@media (max-width:420px){#app .meta>div[style*="display:flex"]{flex-wrap:wrap;justify-content:flex-start!important}#refresh,#setBtn{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -569,7 +571,7 @@ const nwInfo = (ent) => { const l = nwLabel(ent); return infoI(l, l === "Net ass
   : l === "Net worth"
   ? "What you own personally (cash, investments, and other assets) minus what you owe (cards and loans). Business accounts aren't included."
   : "Everything across Personal and your businesses: what you own minus what you owe. Each business counts as net assets, added to your personal net worth."); };
-const SISTER_INFO = ["Sister-store orders", "When Fur Elise Pets sells an Elise Galleria item through Shopify Collective, both stores record the same sale. Both belong to Fur Elise Pets, LLC, so we count the sale once, at Elise Galleria, and keep the Fur Elise copy here instead of in income."];
+const SISTER_INFO = ["Sister-store orders", "When one of your stores sells another of your stores' items through Shopify Collective, both stores record the same sale. When both stores belong to the same business, we count the sale once, at the store that owns the item, and keep the selling store's copy here instead of in income."];
 const TZ = "America/New_York";
 const weekStart = (d) => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 const todayFraction = () => { const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":").map(Number); return Math.max(0.02, (h * 60 + m) / 1440); };
@@ -634,16 +636,16 @@ const monthTick = (n, i) => n <= 12 || i % Math.ceil(n / 12) === 0 || i === n - 
 
 function demo() {
   $("demoNote").classList.remove("hide");
-  S.ents = [{ id: "personal", name: "Personal", kind: "personal" }, { id: "fur_elise", name: "Fur Elise Pets, LLC", kind: "llc" }, { id: "developist", name: "The Developist LLC", kind: "llc" }];
+  S.ents = [{ id: "personal", name: "Personal", kind: "personal" }, { id: "fur_elise", name: "Willow Lane Goods, LLC", kind: "llc" }, { id: "developist", name: "Northlight Studio LLC", kind: "llc" }];
   const B = (id, entity_id, name, kind, color, gross_margin = null) => ({ id, entity_id, name, kind, color, gross_margin, active: true });
-  S.biz = [B("fur_elise", "fur_elise", "Fur Elise Pets", "store", "#B5654A", .65), B("elise_galleria", "fur_elise", "Elise Galleria", "store", "#7A5C8E", .65), B("hourist_store", "developist", "The Hourist Shop", "store", "#3E6B8A", .8),
-    B("developist", "developist", "The Developist", "studio", "#141414"), B("contentist", "developist", "The Contentist", "app", "#C9A227"), B("hourist_app", "developist", "The Hourist app", "app", "#3E6B8A"),
-    B("gatherist", "developist", "The Gatherist", "app", "#4F7A5A"), B("furplay", "developist", "Furplay", "app", "#D9774B"), B("collabist", "developist", "The Collabist", "shopify_app", "#8E2B2B")];
-  S.src = [["shopify:fur_elise", "Shopify: Fur Elise Pets"], ["shopify:elise_galleria", "Shopify: Elise Galleria"], ["shopify:hourist", "Shopify: The Hourist"], ["asc", "App Store Connect"], ["apple_ads", "Apple Ads"], ["stripe", "Stripe"], ["shopify_partner", "Shopify Partners"]]
+  S.biz = [B("fur_elise", "fur_elise", "Willow Lane Pets", "store", "#B5654A", .65), B("elise_galleria", "fur_elise", "Willow Lane Market", "store", "#7A5C8E", .65), B("hourist_store", "developist", "Fern Paper Shop", "store", "#3E6B8A", .8),
+    B("developist", "developist", "Northlight Studio", "studio", "#141414"), B("contentist", "developist", "Snapshot Planner", "app", "#C9A227"), B("hourist_app", "developist", "Daybook", "app", "#3E6B8A"),
+    B("gatherist", "developist", "Hostwell", "app", "#4F7A5A"), B("furplay", "developist", "Pawpal", "app", "#D9774B"), B("collabist", "developist", "Crewline", "shopify_app", "#8E2B2B")];
+  S.src = [["shopify:fur_elise", "Shopify: Willow Lane Pets"], ["shopify:elise_galleria", "Shopify: Willow Lane Market"], ["shopify:hourist", "Shopify: Fern Paper"], ["asc", "App Store Connect"], ["apple_ads", "Apple Ads"], ["stripe", "Stripe"], ["shopify_partner", "Shopify Partners"]]
     .map(([id, label], i) => ({ id, label, enabled: true, last_ok_at: new Date(Date.now() - (i + 2) * 6e5).toISOString(), last_error: null,
       ...(id.startsWith("shopify:") ? { kind: "shopify", business_id: { "shopify:fur_elise": "fur_elise", "shopify:elise_galleria": "elise_galleria", "shopify:hourist": "hourist_store" }[id],
-        config: { own_vendors: id === "shopify:hourist" ? ["The Hourist"] : ["Fur Elise Pets"], skip_tags: ["bundle"], drift: { checked_at: new Date(Date.now() - 5 * 36e5).toISOString(), oversold_count: id === "shopify:elise_galleria" ? 1 : 0,
-          oversold: id === "shopify:elise_galleria" ? [{ sku: "SKU9", title: "Ceramic Bowl Set", qty: -2 }] : [], shared: id === "shopify:elise_galleria" ? [{ name: "Fur Elise Pets", compared: 12, off_count: 2, off: [{ sku: "SKU0", title: "Balloon Dog Toy · Pink", here: 41, there: 38 }, { sku: "SKU4", title: "Pearl Collar · S", here: 9, there: 12 }] }] : [] } } } : {}) }));
+        config: { own_vendors: id === "shopify:hourist" ? ["Fern Paper"] : ["Willow Lane"], skip_tags: ["bundle"], drift: { checked_at: new Date(Date.now() - 5 * 36e5).toISOString(), oversold_count: id === "shopify:elise_galleria" ? 1 : 0,
+          oversold: id === "shopify:elise_galleria" ? [{ sku: "SKU9", title: "Ceramic Bowl Set", qty: -2 }] : [], shared: id === "shopify:elise_galleria" ? [{ name: "Willow Lane Pets", compared: 12, off_count: 2, off: [{ sku: "SKU0", title: "Balloon Dog Toy · Pink", here: 41, there: 38 }, { sku: "SKU4", title: "Pearl Collar · S", here: 9, there: 12 }] }] : [] } } } : {}) }));
   S.costs = [{ id: "1", entity_id: "fur_elise", business_id: "fur_elise", name: "Shopify plan and apps", monthly: 310, category: "software" }, { id: "2", entity_id: "fur_elise", business_id: "elise_galleria", name: "Faire ads", monthly: 300, category: "marketing", platform: "faire" }, { id: "3", entity_id: "developist", business_id: null, name: "Supabase and servers", monthly: 60, category: "software" }];
   S.apps = [{ apple_id: "1", title: "Sunny Side Bakery", business_id: null }];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -731,7 +733,7 @@ const MCP_CLIENT_ID = "aae20b57-2584-4233-afa4-c31cdaf4043a"; // Supabase Authen
 function wireCopy() { const b = $("copyMcp"); if (b) b.onclick = () => navigator.clipboard.writeText(`${SB}/functions/v1/profitist-mcp`).then(() => { b.textContent = "Copied"; }); }
 async function renderOAuthApps(ago) {
   const el = $("oauthApps"); if (!el) return;
-  $("oauthInfo").innerHTML = infoI("Claude", "Claude is Anthropic's AI assistant. With The Profitist connected, you can ask it things like \"How did Fur Elise do this month?\" and it reads your numbers to answer. It can't change anything.");
+  $("oauthInfo").innerHTML = infoI("Claude", "Claude is Anthropic's AI assistant. With The Profitist connected, you can ask it things like \"How did my main store do this month?\" and it reads your numbers to answer. It can't change anything.");
   let grants = [], used = [];
   try { [grants, { data: used }] = await Promise.all([oauthGrants(), sb.from("profitist_mcp_log").select("client_id,tool,at").order("at", { ascending: false }).limit(200)]); }
   catch { el.innerHTML = `<div class="s" style="color:var(--mute);font-size:14px">Connected apps aren't available yet.</div>`; return; }
@@ -1445,8 +1447,8 @@ async function loadPZ(force) {
 function demoPZ() {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const P = [["fur_elise", "Balloon Dog Toy", "Pink", 18.88, 6.1], ["fur_elise", "Balloon Dog Toy", "Blue", 18.88, 6.1], ["fur_elise", "Cloud Bed", "Medium", 64, 21.5], ["fur_elise", "Cloud Bed", "Large", 78, 26], ["fur_elise", "Pearl Collar", "S", 28, 5.4], ["fur_elise", "Pearl Collar", "M", 28, 5.6], ["fur_elise", "Velvet Harness", "M", 36, 8.2], ["fur_elise", "Treat Pouch", "", 22, 4.3],
-    ["elise_galleria", "Balloon Dog Toy", "Pink", 18.88, 6.1], ["elise_galleria", "Ceramic Bowl Set", "", 42, 11.8], ["elise_galleria", "Bandana Trio", "", 24, 3.9], ["hourist_store", "Hourist Desk Clock", "", 58, 19.5], ["hourist_store", "Weekly Planner Pad", "", 16, 2.6]];
-  PZ.prods = P.map(([b, t, v, price, cost], i) => ({ id: "p" + i, business_id: b, shopify_variant_id: "gid://v/" + i, product_title: t, variant_title: v, sku: "SKU" + i, price, shopify_unit_cost: cost, on_hand: Math.round(20 + rnd() * 120), tracked: true, status: "ACTIVE", vendor: "Fur Elise Pets",
+    ["elise_galleria", "Balloon Dog Toy", "Pink", 18.88, 6.1], ["elise_galleria", "Ceramic Bowl Set", "", 42, 11.8], ["elise_galleria", "Bandana Trio", "", 24, 3.9], ["hourist_store", "Fern Desk Clock", "", 58, 19.5], ["hourist_store", "Weekly Planner Pad", "", 16, 2.6]];
+  PZ.prods = P.map(([b, t, v, price, cost], i) => ({ id: "p" + i, business_id: b, shopify_variant_id: "gid://v/" + i, product_title: t, variant_title: v, sku: "SKU" + i, price, shopify_unit_cost: cost, on_hand: Math.round(20 + rnd() * 120), tracked: true, status: "ACTIVE", vendor: b === "hourist_store" ? "Fern Paper" : "Willow Lane",
     target_margin: i === 2 ? .6 : null, positioning: i < 8 ? "premium" : "mid", value_note: i < 8 ? "Designed in-house, soft-touch materials, gift-ready packaging" : "", extra_unit_cost: i === 2 ? 1.5 : null, watch_prices: i < 3 }));
   PZ.lines = []; const end = today();
   for (const day of range(addDays(end, -120), addDays(end, -1))) for (const p of PZ.prods) if (rnd() < (p.price < 30 ? .22 : .1)) { const q = 1 + (rnd() < .2 ? 1 : 0); const cr = rnd(), channel = p.business_id === "elise_galleria" ? (cr < .35 ? "Faire" : cr < .6 ? "Amazon" : cr < .8 ? "Shopify Collective" : "Online Store") : p.business_id === "hourist_store" ? (cr < .3 ? "Etsy" : "Online Store") : (cr < .15 ? "Shop" : "Online Store"); PZ.lines.push({ business_id: p.business_id, order_no: day + "-" + p.id, day, channel, kind: "sale", sku: p.sku, qty: q, net: q * p.price * (channel === "Faire" ? .5 : rnd() < .2 ? .85 : 1), variant_id: p.shopify_variant_id, product: p.product_title }); }
@@ -1624,7 +1626,7 @@ async function openStock() {
 async function skLoadLocs() {
   const sel = $("skLoc"); sel.innerHTML = "<option>Loading locations…</option>";
   try {
-    const locs = DEMO ? [{ id: "gid://shopify/Location/1", name: "Fur Elise (Mason, OH)" }, { id: "gid://shopify/Location/2", name: "Chicago storage" }] : (await skCall("locations", { source_id: $("skStore").value })).locations;
+    const locs = DEMO ? [{ id: "gid://shopify/Location/1", name: "Willow Lane studio" }, { id: "gid://shopify/Location/2", name: "Chicago storage" }] : (await skCall("locations", { source_id: $("skStore").value })).locations;
     sel.innerHTML = locs.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.address?.city ? ` (${esc(l.address.city)})` : ""}</option>`).join("");
   } catch (e) { sel.innerHTML = "<option value=''>Locations unavailable</option>"; skMsg(/access|scope|denied/i.test(e.message) ? "This store's Profitist app can't read locations yet. It needs the stock permission approved in Shopify." : e.message, true); }
 }
@@ -1764,7 +1766,7 @@ async function skResult() {
 async function skCheck() {
   let rep;
   try {
-    if (DEMO) rep = { channels: [{ id: "shopify:fur_elise", name: "Fur Elise Pets", compared: 18, off_count: 1, off: [{ sku: "EG-031", title: "Everyday Collar · XS · Blush", here: 7, there: 9 }] },
+    if (DEMO) rep = { channels: [{ id: "shopify:fur_elise", name: "Willow Lane Pets", compared: 18, off_count: 1, off: [{ sku: "EG-031", title: "Everyday Collar · XS · Blush", here: 7, there: 9 }] },
       { id: "amazon", name: "Amazon", unreadable: true, note: "Amazon takes its stock from Shopify through its app. Some marketplace apps skip decreases, so recheck lowered items in Amazon." },
       { id: "faire", name: "Faire", unreadable: true, note: "Faire takes its stock from Shopify through its app." }] };
     else { await new Promise((r) => setTimeout(r, 4000)); rep = await skCall("check", { count_id: SK.count.id }); }
@@ -2628,7 +2630,7 @@ async function loadImpact() {
   IM.events = e.data ?? []; IM.gifts = g.data ?? []; IM.loaded = true;
 }
 
-// demo: Reels lift Fur Elise orders two days later, ads lift Furplay downloads, a finished ads-off test on The Gatherist
+// demo: Reels lift Willow Lane orders two days later, ads lift Pawpal downloads, a finished ads-off test on Hostwell
 function demoImpact() {
   // social accounts come from profitist_businesses (kind "social"); the demo uses a made-up one
   if (!S.biz.some((b) => b.kind === "social")) S.biz.push({ id: "social_demo", entity_id: "personal", name: "@yourhandle", kind: "social", color: "#C4B5DA", active: true });
@@ -2936,9 +2938,9 @@ function demoMZ() {
     A("chk", "personal", "Chase", "Total Checking", "4417", "depository", "checking", 6200, 1.5, 420),
     A("sav", "personal", "Ally", "Online Savings", "0921", "depository", "savings", 14000, 9, 30),
     A("sap", "personal", "Chase", "Sapphire Preferred", "8830", "credit", "credit card", 1900, 0, 700, { credit_limit: 18000 }),
-    A("fe", "fur_elise", "Mercury", "Fur Elise Pets checking", "2207", "depository", "checking", 9800, 6, 1300),
+    A("fe", "fur_elise", "Mercury", "Willow Lane checking", "2207", "depository", "checking", 9800, 6, 1300),
     A("amex", "fur_elise", "American Express", "Business Gold", "1005", "credit", "credit card", 2600, 0, 1100, { credit_limit: 25000 }),
-    A("dev", "developist", "Mercury", "Developist checking", "6153", "depository", "checking", 3200, 4.5, 500),
+    A("dev", "developist", "Mercury", "Northlight checking", "6153", "depository", "checking", 3200, 4.5, 500),
     A("pub", "personal", "Public", "Individual brokerage", "7731", "investment", "brokerage", 31000, 14, 900),
     A("k401", "personal", "Charles Schwab", "401(k)", "5512", "investment", "401k", 48000, 22, 1500)];
   MZ.accts = defs.map(({ start, drift, noise, ...a }) => a); MZ.bal = [];
@@ -2951,7 +2953,7 @@ function demoMZ() {
     if (dow === 4 && rnd() < .5) inc(day, 300 + rnd() * 500, "fur_elise", "fe", "Faire payout", "payout");
     if (dom === 6) inc(day, 900 + rnd() * 700, "developist", "dev", "Apple payout", "payout");
     if (dom === 12) inc(day, 280 + rnd() * 240, "developist", "dev", "Stripe payout", "payout");
-    if (dom === 1) inc(day, 4000, "personal", "chk", "Owner draw from Fur Elise Pets", "transfer"); if (dom === 1) MZ.inc.at(-1).transfer_type = "owner_draw";
+    if (dom === 1) inc(day, 4000, "personal", "chk", "Owner draw from Willow Lane Pets", "transfer"); if (dom === 1) MZ.inc.at(-1).transfer_type = "owner_draw";
     if (dom === 15) { inc(day, 1500, "personal", "sav", "Online transfer from checking", "transfer"); MZ.inc.at(-1).transfer_type = "own"; }
     if (dom === 28) inc(day, r2(38 + rnd() * 8), "personal", "sav", "Ally interest", "interest");
     if (dom === 20 && m % 3 === 2) inc(day, r2(60 + rnd() * 30), "personal", "pub", "VOO dividend", "dividend");
@@ -3830,11 +3832,11 @@ const VSTAGE = { idea: "Idea", building: "Building", live: "Live", growing: "Gro
 async function loadHome(force) {
   if (HZ.loaded && !force) return;
   if (DEMO) {
-    HZ.ven = [{ id: "fe_eg", name: "Fur Elise Pets and Elise Galleria", entity_id: "fur_elise", business_ids: ["fur_elise", "elise_galleria"], kind: "store", stage: "live", monthly_cost: 840, outlook_low: 6000, outlook_likely: 10000, outlook_high: 16000, invested: 18000, hours_week: 15 },
-      { id: "collabist", name: "The Collabist", entity_id: "developist", business_ids: ["collabist"], kind: "shopify_app", stage: "building", outlook_low: 0, outlook_likely: 2000, outlook_high: 10000, hours_week: 10 },
-      { id: "contentist", name: "The Contentist", entity_id: "developist", business_ids: ["contentist"], kind: "app", stage: "live", monthly_cost: 25, outlook_low: 200, outlook_likely: 1500, outlook_high: 8000, invested: 1200, hours_week: 6 }];
+    HZ.ven = [{ id: "fe_eg", name: "Willow Lane Pets and Market", entity_id: "fur_elise", business_ids: ["fur_elise", "elise_galleria"], kind: "store", stage: "live", monthly_cost: 840, outlook_low: 6000, outlook_likely: 10000, outlook_high: 16000, invested: 18000, hours_week: 15 },
+      { id: "collabist", name: "Crewline", entity_id: "developist", business_ids: ["collabist"], kind: "shopify_app", stage: "building", outlook_low: 0, outlook_likely: 2000, outlook_high: 10000, hours_week: 10 },
+      { id: "contentist", name: "Snapshot Planner", entity_id: "developist", business_ids: ["contentist"], kind: "app", stage: "live", monthly_cost: 25, outlook_low: 200, outlook_likely: 1500, outlook_high: 8000, invested: 1200, hours_week: 6 }];
     HZ.story = { as_of: today(), headline: "Tech stocks fell this week while holiday shopping stayed strong, so your investments moved more than your stores.", paragraphs: ["Sample text. Your real story is written each morning from current news, with sources."], upside: ["Holiday spending is running ahead of last year."], risks: ["New tariff threats could raise the cost of goods made overseas."], sources: [{ title: "Sample source", url: "https://example.com", date: today() }] };
-    HZ.outlook = { as_of: today(), mood: "mixed", read: "Sample read. Your stores are steady, your apps are still early, and your investments had a rough week.", ventures: [{ id: "fe_eg", read: "Steady and profitable.", payoff: "Already paying back" }, { id: "collabist", read: "Not earning yet.", payoff: "6 to 12 months if 10 brands pay $49 a month" }], suggestions: [{ id: "s1", title: "Move the top two Fur Elise toys onto Amazon Prime", why: "Amazon drove most of last month's growth.", effort: "small", area: "Fur Elise Pets" }, { id: "s2", title: "Set a monthly budget cap for app servers", why: "Costs are rising faster than app income.", effort: "small", area: "The Developist" }], assumptions: ["Sample data."] };
+    HZ.outlook = { as_of: today(), mood: "mixed", read: "Sample read. Your stores are steady, your apps are still early, and your investments had a rough week.", ventures: [{ id: "fe_eg", read: "Steady and profitable.", payoff: "Already paying back" }, { id: "collabist", read: "Not earning yet.", payoff: "6 to 12 months if 10 brands pay $49 a month" }], suggestions: [{ id: "s1", title: "Move the top two Willow Lane toys onto Amazon Prime", why: "Amazon drove most of last month's growth.", effort: "small", area: "Willow Lane Pets" }, { id: "s2", title: "Set a monthly budget cap for app servers", why: "Costs are rising faster than app income.", effort: "small", area: "Northlight Studio" }], assumptions: ["Sample data."] };
     HZ.loaded = true; return;
   }
   const [v, c] = await Promise.all([sb.from("profitist_ventures").select("*").order("sort"), sb.from("profitist_context").select("key,body").in("key", ["story", "outlook"])]);
@@ -4697,7 +4699,7 @@ $("delAcct").onclick = async () => {
 
 // ---------- ask ----------
 const ASK = SB + "/functions/v1/profitist-ask";
-const CHIPS = ["How can I get more out of my credit cards?", "Which subscriptions could I cut?", "How much of my Elise Galleria sales were from other vendors?", "How much did we give away this month?", "Which products sold best in the last 30 days?", "Compare Fur Elise Pets and Elise Galleria sales this month.", "How are Chewy orders trending?", "What were my sales by channel last month?"];
+const CHIPS = ["How can I get more out of my credit cards?", "Which subscriptions could I cut?", "How much of my sales came from other vendors' products?", "How much did we give away this month?", "Which products sold best in the last 30 days?", "Compare my stores' sales this month.", "How are Chewy orders trending?", "What were my sales by channel last month?"];
 const hist = [];
 function md(t) {
   const lines = esc(t).split("\n"); let out = "", list = false, table = [];
@@ -4723,7 +4725,7 @@ async function ask(q) {
   $("askGo").disabled = true;
   let answer, used = [];
   try {
-    if (DEMO) { await new Promise((r) => setTimeout(r, 900)); answer = "**$685.48 of Elise Galleria's net sales came from other vendors**, about 13.5% of $5,059.47.\n- Furlou: $117.30\n- Catenary Home: $95.62\n- Ramona For You: $83.20\n\nOctober 8 to December 7, 2026."; }
+    if (DEMO) { await new Promise((r) => setTimeout(r, 900)); answer = "**$685.48 of Willow Lane Market's net sales came from other vendors**, about 13.5% of $5,059.47.\n- Burrow & Bark: $117.30\n- Hearth Goods: $95.62\n- Tidy Tails: $83.20\n\nOctober 8 to December 7, 2026."; }
     else {
       if (/card|reward|subscri|benefit|annual fee|cancel|points|miles/i.test(q)) { await Promise.all([loadMZ(), loadPZ()]).catch(() => {}); await loadCards().catch(() => {}); }
       const { data } = await sb.auth.getSession();
@@ -4787,7 +4789,7 @@ function repParams(from, to) {
   return { table: "lines", from, to, stores: st && !stores.length ? ["(none)"] : stores, group_by: [R.group], filters: f, limit: 200 };
 }
 function demoRows(scale = 1) {
-  const g = { store: ["Elise Galleria", "Fur Elise Pets", "The Hourist Shop"], channel: ["Online Store", "Faire", "Amazon", "Shopify Collective", "Chewy"], vendor: ["Fur Elise Pets", "Furlou", "Catenary Home", "Ramona For You"], product: ["Linen Bow Collar", "Cloud Bed", "Treat Tin", "Bandana Set"], month: ["2026-10", "2026-11", "2026-12"], kind: ["sale", "chewy"] }[R.group];
+  const g = { store: ["Willow Lane Market", "Willow Lane Pets", "Fern Paper Shop"], channel: ["Online Store", "Faire", "Amazon", "Shopify Collective", "Chewy"], vendor: ["Willow Lane", "Burrow & Bark", "Hearth Goods", "Tidy Tails"], product: ["Linen Bow Collar", "Cloud Bed", "Treat Tin", "Bandana Set"], month: ["2026-10", "2026-11", "2026-12"], kind: ["sale", "chewy"] }[R.group];
   return g.map((k, i) => ({ [R.group]: k, orders: Math.round((40 - i * 8) * scale), units: Math.round((70 - i * 12) * scale), gross: Math.round((2600 - i * 520) * scale), net: Math.round((2300 - i * 480) * scale) }));
 }
 async function runReport() {
