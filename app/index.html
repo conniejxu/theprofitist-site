@@ -4185,6 +4185,7 @@ function drawOvFin() {
 }
 $("mWho").onchange = drawMoney;
 // coming back to the page after a while: reload bank numbers and redraw what's on screen
+document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || !S.ents.length || $("app").classList.contains("hide") || Date.now() - LASTREF < 60e3) return; $("refresh").click(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || !MZ.loaded || Date.now() - (MZ.at || 0) < 10 * 60e3) return;
   MZ.loaded = false; CD.loaded = false; SZ.loaded = false; HZ.rerun = false; const v = document.querySelector(".view.on")?.dataset.view; if (v === "overview") drawHome(); else if (v === "finances") loadMZ().then(drawMoney); });
 document.addEventListener("click", (e) => {
@@ -4456,9 +4457,11 @@ $("undoBtn").onclick = () => undoStep(); $("redoBtn").onclick = () => redoStep()
 function setPriv(on) { PRIV = on; localStorage.setItem("pf.priv", on ? "1" : "0"); document.body.classList.toggle("priv", on); const b = $("privBtn"); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Show amounts" : "Hide amounts"); b.title = on ? "Amounts hidden. Tap to show them." : "Hide amounts, for screenshots"; }
 setPriv(PRIV);
 $("privBtn").onclick = () => { setPriv(!PRIV); const b = document.querySelector("#tabs button.on"); if (b) b.click(); };
+// Fresh numbers whenever the page is looked at: on open, on coming back to the tab (a minute or more away), and Refresh now.
+let LASTREF = 0;
 $("refresh").onclick = async () => {
   if (DEMO) return;
-  const btn = $("refresh"); btn.disabled = true; btn.textContent = "Refreshing…";
+  const btn = $("refresh"); if (btn.disabled) return; LASTREF = Date.now(); btn.disabled = true; btn.textContent = "Refreshing…";
   try {
     const { data: { session } } = await sb.auth.getSession();
     await Promise.all([
@@ -4890,6 +4893,7 @@ async function start() {
   $("signin").classList.add("hide"); $("app").classList.remove("hide");
   ents(); render(); initReports(); chips();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
+  if (!DEMO) setTimeout(() => $("refresh").click(), 0);
 }
 // ---------- collapsible sections: tap a heading to fold it; choices are kept on this device ----------
 const COL = (() => { try { return JSON.parse(localStorage.getItem("pf.col") || "{}"); } catch { return {}; } })();
