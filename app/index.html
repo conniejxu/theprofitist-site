@@ -64,6 +64,17 @@ main{padding:20px}
 .txd{border-top:1px solid var(--line);padding:12px 0}.txh{display:flex;gap:8px;align-items:baseline}.txh .num{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 .txraw{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-word;color:var(--ink)}
 .txkv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:13px}.txkv dt{color:var(--mute)}.txkv dd{margin:0;word-break:break-word}
+.dyhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dyllc{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.dyp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.dyp>h3{margin:0;font:400 24px/1.2 "Instrument Serif",Georgia,serif}.dyp .fr{font-size:12px;color:var(--mute);margin:2px 0 12px;text-wrap:balance}
+.dyt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dyt>.kpi{padding:11px 13px;border-radius:14px;cursor:default}.dyt>.kpi:last-child:nth-child(odd){grid-column:1/-1}.dyt .kpi .v{font-size:23px}.dyt .kpi .d{text-wrap:balance}
+.dyp h4{font-size:14px;font-weight:600;margin:18px 0 6px}
+.dytb{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.dytb th{font-weight:500;color:var(--mute);text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}.dytb td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--soft)}.dytb th:first-child,.dytb td:first-child{text-align:left}.dytb tr.tot td{font-weight:600;border-bottom:0}
+.dypj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dypj>div{background:var(--soft);border-radius:12px;padding:9px 11px}.dypj .l{font-size:11.5px;color:var(--mute)}.dypj .v{font-size:18px;font-weight:600;margin-top:1px}.dypj .s{font-size:11.5px;color:var(--mute);margin-top:1px}
+.dych{display:block;width:100%;height:150px;margin-top:10px}.dyk{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:4px}.dyk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dyp .as{font-size:12px;color:var(--mute);margin-top:8px;text-wrap:balance}
+@media (max-width:860px){.dyllc{grid-template-columns:1fr}.dypj{grid-template-columns:1fr 1fr}.dypj>div:last-child:nth-child(odd){grid-column:1/-1}}
 .legend i.part{background:var(--ink);opacity:.3}
 .legend i.pace{background:transparent;border:1.5px dashed var(--ink);opacity:.8}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -152,8 +163,8 @@ section>h2{flex-wrap:wrap}section>h2>span:first-child{white-space:nowrap}
 .split .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.split .vv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.split .vv small{color:var(--mute);margin-left:6px;font-size:12px}
 .biz .lab{font-size:11px;color:var(--mute)}
 @media (max-width:760px){
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:0;display:grid!important;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(246,243,236,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
-  .tabs button{padding:10px 0;font-size:12.5px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:0;display:grid!important;grid-template-columns:repeat(6,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(246,243,236,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .tabs button{padding:10px 0;font-size:12px}
   body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
   header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
   .split .r{gap:10px}
@@ -390,7 +401,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       <h1 style="display:flex;align-items:center;gap:10px"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.5" fill="#1F3A2E"/><path d="M28 41 L32.5 28 H67.5 L72 41 Z" fill="#F4F0E8"/><path d="M28 41 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 Z" fill="#F4F0E8"/><line x1="41.2" y1="28.6" x2="39" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="50" y1="28.6" x2="50" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="58.8" y1="28.6" x2="61" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><path d="M31 46 V73 M69 46 V73 M25 73 H75" stroke="#F4F0E8" stroke-width="3.0" stroke-linecap="round" fill="none"/><rect x="38" y="52" width="24" height="15" rx="2.6" stroke="#F4F0E8" stroke-width="2.55" fill="none"/><polyline points="42,63 47,59 51,61 56.5,55.5" stroke="#7FCB9E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57.6" cy="55" r="2.2" fill="#7FCB9E"/></svg><span>The <em>Profitist</em></span></h1>
       <div class="meta"><div id="synced">&nbsp;</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn ghost" id="privBtn" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center" aria-label="Hide amounts" title="Hide amounts, for screenshots"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="eyex" x1="3" y1="3" x2="21" y2="21"/></svg></button><button class="btn ghost hbtn" id="undoBtn" aria-label="Undo" title="Undo (⌘Z)" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn ghost hbtn" id="redoBtn" aria-label="Redo" title="Redo (⇧⌘Z)" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button><button class="btn ghost hbtn" id="histBtn" aria-label="Change history" title="Change history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="btn ghost" id="refresh" style="padding:6px 12px;font-size:12px">Refresh now</button><button class="btn ghost" id="setBtn" style="padding:6px 12px;font-size:12px" aria-label="Settings">Settings</button></div></div>
     </div>
-    <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
+    <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="daily">Daily</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
     <div class="bar" id="ovBar">
       <label class="ppill"><select id="periodSel" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><optgroup label="Calendar"><option value="mtd" selected>This month</option><option value="lm">Last month</option><option value="qtd">This quarter</option><option value="lq">Last quarter</option><option value="ytd">Year to date</option><option value="ly">Last year</option></optgroup><option value="all">All time</option><option value="custom">Custom dates…</option></select></label>
         <span id="pCustom" class="pcustom hide"><input type="date" id="pFrom" aria-label="From"><span>to</span><input type="date" id="pTo" aria-label="To"></span>
@@ -417,6 +428,12 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       </div>
       <section><h2>The story behind the numbers <small>This week's news, next to your numbers</small></h2><div class="card" id="homeStory"></div></section>
       <section id="homeBillsSec"><h2>Coming up <small>Repeating charges in the next 30 days</small></h2><div class="card mn" id="homeBills"></div></section>
+    </div>
+
+    <div class="view" data-view="daily">
+      <div class="dyhead"><p class="hhead" id="dyHead" style="margin:0"></p><label class="ppill"><select id="dyPer" aria-label="Period"><option value="y">Yesterday</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="mtd">This month</option></select></label></div>
+      <div class="dyllc" id="dyLLC"></div>
+      <p class="sofar" id="dyNote"></p>
     </div>
 
     <div class="view" data-view="finances">
@@ -852,6 +869,7 @@ function showTab(tab) {
   if (tab === "settings") { drawChannelCheck(); drawMfa(); }
   if (tab === "finances") { drawSpend(); drawMoney(); }
   if (tab === "overview") { drawImpact(); drawHome(); }
+  if (tab === "daily") drawDaily();
   if (location.hash.slice(1) !== tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
   scrollTo(0, 0);
 }
@@ -4201,6 +4219,125 @@ document.addEventListener("click", (e) => {
 });
 
 const p0 = (days) => days.length && days[days.length - 1] >= addDays(today(), -1);
+// ---------- Daily: one panel per company, the numbers to check each morning ----------
+const DY = { per: localStorage.getItem("pf.dyPer") || "7", proj: null, busy: false };
+const DYENT = ["developist", "fur_elise"];
+/** calc() for one company: its businesses (plus apps not matched yet for The Developist) and its company-wide monthly costs. */
+function dyBiz(ent) { return S.biz.filter((b) => b.entity_id === ent && b.active !== false && b.kind !== "social" || (ent === "developist" && b.id === "_unassigned")); }
+function dyCalc(days, ent) {
+  const list = dyBiz(ent), r = calc(days, list, false);
+  if (ent === "developist" && !list.some((b) => b.id === "_unassigned")) { // App Store numbers not yet matched to an app still belong to The Developist
+    const u = sum(days, (m) => m.business_id === "_unassigned");
+    for (const k of ["proceeds_usd", "downloads", "new_subs", "trials", "renewals"]) if (u[k]) { r._t[k] = (r._t[k] ?? 0) + u[k]; if (REVENUE.includes(k)) { r.revenue += u[k]; r.profit += u[k]; } }
+    r.downloads = r._t.downloads ?? 0; r.new_subs = r._t.new_subs ?? 0;
+  }
+  const shared = S.costs.filter((c) => !c.business_id && c.entity_id === ent).reduce((a, c) => a + Number(c.monthly), 0) * days.length / 30.44;
+  r.costs += shared; r._fixed += shared; r.profit -= shared;
+  r.margin = r.revenue ? r.profit / r.revenue : null; r.roas = r.ad_spend ? r.revenue / r.ad_spend : null;
+  r.installs_ads = r._t.ad_installs ?? 0; r.cpi = r.installs_ads ? r.ad_spend / r.installs_ads : null;
+  r.ros = r.costs ? r.profit / r.costs : null;
+  return r;
+}
+function dyDays() {
+  const y = addDays(today(), -1), wd = new Date(y + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  if (DY.per === "y") return [[y], [addDays(y, -7)], `Yesterday, ${fmtDay(y)}`, `vs last ${wd}`];
+  if (DY.per === "7" || DY.per === "30") { const n = Number(DY.per); return [range(addDays(y, 1 - n), y), range(addDays(y, 1 - 2 * n), addDays(y, -n)), `Last ${n} days`, `vs the ${n} days before`]; }
+  const [d, p, vs] = periodDays("mtd"); return [d, p, `This month, through ${fmtDay(d[d.length - 1])}`, vs];
+}
+const dyDelta = (a, b, inv) => { if (b == null || a == null || !isFinite(a) || !isFinite(b)) return ""; if (!b) return a ? "New" : "Flat"; const c = (a - b) / Math.abs(b); if (Math.abs(c) < .005) return "Flat"; const good = inv ? c < 0 : c > 0; return `<span class="${good ? "up" : "down"}">${c > 0 ? "▲" : "▼"} ${Math.abs(c * 100).toFixed(Math.abs(c) < .1 ? 1 : 0)}%</span>`; };
+function dyTile(label, v, sub) { return `<div class="kpi"><div class="l">${label}</div><div class="v">${v}</div><div class="d">${sub || "&nbsp;"}</div></div>`; }
+/** Last day each connection wrote numbers for this company. */
+function dyFresh(ent) {
+  const ids = new Set(dyBiz(ent).map((b) => b.id)); if (ent === "developist") ids.add("_unassigned");
+  const last = {}; for (const m of S.metrics) if (ids.has(m.business_id) && !m.dim && m.value) { const k = m.source_id.split(":")[0]; if (!last[k] || m.day > last[k]) last[k] = m.day; }
+  const NAME = { asc: "App Store", apple_ads: "Apple Ads", shopify: "Shopify", etsy: "Etsy", stripe: "Stripe", contentist: "Instagram", meta_ads: "Meta Ads" };
+  return Object.entries(last).filter(([k]) => NAME[k]).map(([k, d]) => `${NAME[k]} ${fmtDay(d)}`).join(" · ");
+}
+/** Months of real numbers plus a projection. Uses the projection saved by the forecast (profitist_context projection:<company>) when there is one, otherwise the last 30 full days repeated. */
+function dyProject(ent) {
+  const y = addDays(today(), -1), base = dyCalc(range(addDays(y, -29), y), ent), f = 30.44 / 30;
+  const raw = DY.proj?.[ent], saved = raw && { ...raw, months: Array.isArray(raw.months) ? raw.months : raw.months?.[raw.likely_case] ?? [] };
+  const runRev = base.revenue * f, runProfit = base.profit * f;
+  const cur = today().slice(0, 7), mStart = cur + "-01", mEnd = monthEnd(mStart), done = range(mStart, y < mStart ? mStart : y).filter((d) => d <= y);
+  const soFar = done.length ? dyCalc(done, ent) : { revenue: 0, profit: 0 };
+  const left = range(mStart, mEnd).length - done.length, perDay = (v) => v / 30;
+  const pace = { revenue: soFar.revenue + perDay(base.revenue) * left, profit: soFar.profit + perDay(base.profit) * left };
+  const next = [];
+  for (let k = 1; k <= 12; k++) { const mk = monthStart(mStart, k).slice(0, 7), sm = saved?.months?.find((x) => x.month === mk);
+    next.push({ month: mk, revenue: sm?.revenue ?? runRev, profit: sm?.profit ?? (sm && sm.revenue != null && sm.costs != null ? sm.revenue - sm.costs : runProfit), saved: !!sm }); }
+  const sumN = (n, k) => next.slice(0, n).reduce((a, x) => a + x[k], 0);
+  const past = []; for (let k = -6; k <= -1; k++) { const ms = monthStart(mStart, k); past.push({ month: ms.slice(0, 7), ...pick(dyCalc(range(ms, monthEnd(ms)), ent)) }); }
+  function pick(c) { return { revenue: c.revenue, profit: c.profit }; }
+  return { base, pace, soFar, next, past, cur, n3: { revenue: sumN(3, "revenue"), profit: sumN(3, "profit") }, n12: { revenue: sumN(12, "revenue"), profit: sumN(12, "profit") }, saved, usesSaved: next.some((x) => x.saved) };
+}
+function dyChart(P) {
+  const rows = [...P.past.map((r) => ({ ...r, k: "past" })), { month: P.cur, profit: P.soFar.profit, pace: P.pace.profit, k: "cur" }, ...P.next.slice(0, 6).map((r) => ({ ...r, k: "next" }))];
+  const vals = rows.flatMap((r) => [r.profit, r.pace ?? 0, 0]), hi = Math.max(...vals, 1), lo = Math.min(...vals, 0), W = 560, H = 150, pad = 18, bw = W / rows.length;
+  const yv = (v) => pad + (hi - v) / (hi - lo) * (H - pad * 2), z = yv(0);
+  const bar = (v, x, cls) => { const a = yv(Math.max(v, 0)), b = yv(Math.min(v, 0)); return `<rect x="${x + bw * .18}" y="${a}" width="${bw * .64}" height="${Math.max(1, b - a)}" rx="3" ${cls}/>`; };
+  const g = rows.map((r, i) => { const x = i * bw, col = r.profit < 0 ? "var(--down)" : "var(--up)";
+    const m = new Date(r.month + "-15T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+    let out = r.k === "past" ? bar(r.profit, x, `fill="${col}"`) : r.k === "cur" ? bar(r.profit, x, `fill="${col}" opacity=".3"`) + (r.pace != null ? bar(r.pace, x, `fill="none" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".8"`) : "") : bar(r.profit, x, `fill="${col}" opacity=".18" stroke="${col}" stroke-dasharray="2 3"`);
+    return out + `<text x="${x + bw / 2}" y="${H - 3}" font-size="10" text-anchor="middle" fill="var(--mute)">${m}</text>`; }).join("");
+  return `<svg class="dych" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Estimated profit by month, past and projected"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--line)"/>${g}</svg>
+    <div class="dyk"><span><i style="background:var(--up)"></i>Profit</span><span><i style="background:var(--ink);opacity:.3"></i>This month so far</span><span><i style="border:1.5px dashed var(--ink)"></i>On pace for</span><span><i style="background:var(--up);opacity:.25;border:1px dashed var(--up)"></i>Projected</span></div>`;
+}
+function dyPanel(ent, days, prev, vs) {
+  const e = S.ents.find((x) => x.id === ent); if (!e) return "";
+  const A = dyCalc(days, ent), B = prev.length ? dyCalc(prev, ent) : null, d = (k, inv) => B ? `${dyDelta(A[k], B[k], inv)} ${vs}` : "";
+  const t = [], dev = ent === "developist", t0 = A._t;
+  t.push(dyTile("Revenue", money(A.revenue), d("revenue")));
+  t.push(dyTile("Estimated profit", money(A.profit), d("profit")));
+  if (dev) {
+    t.push(dyTile("Downloads", int(A.downloads), d("downloads")));
+    t.push(dyTile("New paid subscribers", int(A.new_subs), B ? `${dyDelta(A.new_subs, B.new_subs)} ${vs}` : ""));
+    t.push(dyTile("Paying subscribers", A.subscribers == null ? "–" : int(A.subscribers), "At the end of the period"));
+    if (t0.trials) t.push(dyTile("On a free trial", int(t0.trials / Math.max(1, days.length)), "Average per day"));
+  } else {
+    t.push(dyTile("Orders", int(A.orders), d("orders")));
+    t.push(dyTile("Average order", A.aov == null ? "–" : money(A.aov), d("aov")));
+    if (A.refunds) t.push(dyTile("Refunds", money(A.refunds), d("refunds", 1)));
+    if (A.visits) t.push(dyTile("Store visits", int(A.visits), A.conversion != null ? `${(A.conversion * 100).toFixed(1)}% bought` : ""));
+    if (t0.ig_new_followers) t.push(dyTile("New Instagram followers", int(t0.ig_new_followers), d("ig_new_followers")));
+  }
+  t.push(dyTile("Ad spend", A.ad_spend ? money(A.ad_spend) : "$0", A.ad_spend ? d("ad_spend", 1) : "No ads running in this period"));
+  if (A.ad_spend) {
+    if (A.installs_ads) t.push(dyTile("Installs from ads", int(A.installs_ads), `${money(A.cpi, 2)} per install`));
+    t.push(dyTile("Return on ads", A.roas == null ? "–" : A.roas.toFixed(2) + "×", "Revenue for each $1 of ads"));
+  }
+  t.push(dyTile("Return on spend", A.ros == null ? "–" : (A.ros >= 0 ? "" : "−") + Math.abs(Math.round(A.ros * 100)) + "%", "Profit for each $1 spent on ads, product, and monthly costs"));
+  // by business
+  const list = dyBiz(ent).filter((b) => b.id !== "_unassigned"), rows = list.map((b) => ({ b, c: calc(days, [b], false) })).filter((r) => r.c.revenue || r.c.ad_spend || r.c.downloads || r.c.orders);
+  let tb = "";
+  if (rows.length) {
+    rows.sort((x, y) => (y.c.revenue + y.c.ad_spend + y.c.downloads) - (x.c.revenue + x.c.ad_spend + x.c.downloads));
+    tb = dev
+      ? `<h4>By business</h4><table class="dytb"><tr><th>Business</th><th>Downloads</th><th>Ad spend</th><th>Per install</th><th>Revenue</th></tr>${rows.map(({ b, c }) => `<tr><td>${esc(b.name)}</td><td>${b.kind === "app" || c.downloads ? int(c.downloads) : "–"}</td><td>${c.ad_spend ? money(c.ad_spend) : "–"}</td><td>${c._t.ad_installs ? money(c.ad_spend / c._t.ad_installs, 2) : c.ad_spend ? "No installs" : "–"}</td><td>${c.revenue ? money(c.revenue) : "–"}</td></tr>`).join("")}${A.revenue - rows.reduce((a, r) => a + r.c.revenue, 0) >= 1 ? `<tr><td>App Store, not matched to an app yet</td><td></td><td></td><td></td><td>${money(A.revenue - rows.reduce((a, r) => a + r.c.revenue, 0))}</td></tr>` : ""}</table>`
+      : `<h4>By store</h4><table class="dytb"><tr><th>Store</th><th>Orders</th><th>Sales</th><th>Ad spend</th><th>Profit</th></tr>${rows.map(({ b, c }) => `<tr><td>${esc(b.name)}</td><td>${int(c.orders)}</td><td>${money(c.revenue)}</td><td>${c.ad_spend ? money(c.ad_spend) : "–"}</td><td>${money(c.profit)}</td></tr>`).join("")}</table>`;
+  }
+  // projection
+  const P = dyProject(ent), mo = new Date(P.cur + "-15T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  const pj = `<h4>Where it's heading</h4><div class="dypj">
+      <div><div class="l">${mo}, on pace for</div><div class="v">${money(P.pace.profit)}</div><div class="s">profit on ${money(P.pace.revenue)} revenue</div></div>
+      <div><div class="l">Next 3 months</div><div class="v">${money(P.n3.profit)}</div><div class="s">profit on ${money(P.n3.revenue)} revenue</div></div>
+      <div><div class="l">Next 12 months</div><div class="v">${money(P.n12.profit)}</div><div class="s">profit on ${money(P.n12.revenue)} revenue</div></div></div>
+    ${dyChart(P)}
+    <div class="as">${P.usesSaved ? `Months ahead come from your 2027 forecast${P.saved?.as_of ? ` of ${fmtDay(P.saved.as_of)}` : ""}${P.saved?.totals && P.saved.likely_case ? `, likely case. 2027 profit ranges from ${money(Math.min(...Object.values(P.saved.totals)))} to ${money(Math.max(...Object.values(P.saved.totals)))} across its cases` : ""}. ${P.saved?.assumptions ? esc(P.saved.assumptions) : ""}` : `Projection assumes the last 30 days repeat: ${money(P.base.revenue)} revenue and ${money(P.base.profit)} profit. A guide, not a promise.`}</div>`;
+  return `<div class="dyp"><h3>${esc(e.name.replace(/,? LLC$/, ""))}</h3><div class="fr">${dyFresh(ent) ? "Numbers through " + dyFresh(ent) : "No numbers yet"}</div><div class="dyt">${t.join("")}</div>${tb}${pj}</div>`;
+}
+async function drawDaily() {
+  if (!S.biz.length) return;
+  $("dyPer").value = DY.per;
+  const [days, prev, label, vs] = dyDays();
+  try { await ensureFrom(monthStart(today(), -7)); } catch {}
+  if (!DY.proj && !DEMO) { DY.proj = {}; try { const r = await sb.from("profitist_context").select("key,body").in("key", DYENT.map((k) => "projection:" + k)); for (const x of r.data ?? []) { const v = typeof x.body === "string" ? JSON.parse(x.body) : x.body; DY.proj[x.key.split(":")[1]] = v; } } catch {} }
+  const A = DYENT.map((e) => dyCalc(days, e)), tot = A.reduce((a, c) => a + c.profit, 0);
+  $("dyHead").innerHTML = `${label}: <b>${money(tot)}</b> estimated profit across both companies.`;
+  $("dyLLC").innerHTML = DYENT.map((e) => dyPanel(e, days, prev, vs)).join("");
+  $("dyNote").textContent = "Profit is an estimate: store product cost comes from each store's margin setting, and only the monthly costs you listed are counted. App Store and ad numbers arrive a day or two late, so the most recent days can look low. Elise Galleria sales already leave out Fur Elise sister-store orders, so each sale counts once.";
+}
+$("dyPer").onchange = () => { DY.per = $("dyPer").value; localStorage.setItem("pf.dyPer", DY.per); drawDaily(); };
+
 function render() {
   const [days, prev, vs] = periodDays(S.period);
   const list = scopeBiz(), A = calc(days, list), B = prev.length ? calc(prev, list) : null;
@@ -4262,6 +4399,7 @@ function render() {
   drawWhy(days, prev, vs, list, A, B);
   if (document.querySelector('.view[data-view="overview"]')?.classList.contains("on")) drawHome();
   if (document.querySelector('.view.on')?.dataset.view === "overview") drawImpact();
+  if (document.querySelector('.view.on')?.dataset.view === "daily") drawDaily();
 
   // business cards grouped by entity
   const html = [];
@@ -4892,7 +5030,7 @@ async function start() {
   }
   $("signin").classList.add("hide"); $("app").classList.remove("hide");
   ents(); render(); initReports(); chips();
-  const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
+  const h = location.hash.slice(1); showTab(["overview", "daily", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
   if (!DEMO) setTimeout(() => $("refresh").click(), 0);
 }
 // ---------- collapsible sections: tap a heading to fold it; choices are kept on this device ----------
