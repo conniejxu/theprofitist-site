@@ -4256,7 +4256,11 @@ function dyFresh(ent) {
 /** Months of real numbers plus a projection. Uses the projection saved by the forecast (profitist_context projection:<company>) when there is one, otherwise the last 30 full days repeated. */
 function dyProject(ent) {
   const y = addDays(today(), -1), base = dyCalc(range(addDays(y, -29), y), ent), f = 30.44 / 30;
-  const raw = DY.proj?.[ent], saved = raw && { ...raw, months: Array.isArray(raw.months) ? raw.months : raw.months?.[raw.likely_case] ?? [] };
+  const full = DY.proj?.[ent], ao = full?.apps_only?.cases?.[full.apps_only.likely_case];
+  // Prefer the apps-only block (App Store subscriptions after Apple's cut, minus ads and servers) when the forecast has one.
+  const raw = ao ? { as_of: full.as_of, likely_case: full.apps_only.likely_case, months: ao.months, assumptions: full.apps_only.note,
+    totals: Object.fromEntries(Object.entries(full.apps_only.cases).map(([k, c]) => [k, c.totals?.profit ?? 0])) } : full;
+  const saved = raw && { ...raw, months: Array.isArray(raw.months) ? raw.months : raw.months?.[raw.likely_case] ?? [] };
   const runRev = base.revenue * f, runProfit = base.profit * f;
   const cur = today().slice(0, 7), mStart = cur + "-01", mEnd = monthEnd(mStart), done = range(mStart, y < mStart ? mStart : y).filter((d) => d <= y);
   const soFar = done.length ? dyCalc(done, ent) : { revenue: 0, profit: 0 };
