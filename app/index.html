@@ -4221,12 +4221,14 @@ document.addEventListener("click", (e) => {
 const p0 = (days) => days.length && days[days.length - 1] >= addDays(today(), -1);
 // ---------- Daily: one panel per company, the numbers to check each morning ----------
 const DY = { per: localStorage.getItem("pf.dyPer") || "7", proj: null, busy: false };
-const DYENT = ["developist", "fur_elise"];
+// Companies come from the signed-in owner's own data, so the page names no business of its own.
+const dyEnts = () => S.ents.filter((e) => e.kind === "llc").map((e) => e.id);
+const dyApps = (ent) => S.biz.some((b) => b.entity_id === ent && b.kind === "app"); // App Store rows not matched to an app yet belong to the company with apps
 /** calc() for one company: its businesses (plus apps not matched yet for The Developist) and its company-wide monthly costs. */
-function dyBiz(ent) { return S.biz.filter((b) => b.entity_id === ent && b.active !== false && b.kind !== "social" || (ent === "developist" && b.id === "_unassigned")); }
+function dyBiz(ent) { return S.biz.filter((b) => b.entity_id === ent && b.active !== false && b.kind !== "social" || (dyApps(ent) && b.id === "_unassigned")); }
 function dyCalc(days, ent) {
   const list = dyBiz(ent), r = calc(days, list, false);
-  if (ent === "developist" && !list.some((b) => b.id === "_unassigned")) { // App Store numbers not yet matched to an app still belong to The Developist
+  if (dyApps(ent) && !list.some((b) => b.id === "_unassigned")) { // App Store numbers not yet matched to an app still belong to The Developist
     const u = sum(days, (m) => m.business_id === "_unassigned");
     for (const k of ["proceeds_usd", "downloads", "new_subs", "trials", "renewals"]) if (u[k]) { r._t[k] = (r._t[k] ?? 0) + u[k]; if (REVENUE.includes(k)) { r.revenue += u[k]; r.profit += u[k]; } }
     r.downloads = r._t.downloads ?? 0; r.new_subs = r._t.new_subs ?? 0;
@@ -4248,7 +4250,7 @@ const dyDelta = (a, b, inv) => { if (b == null || a == null || !isFinite(a) || !
 function dyTile(label, v, sub) { return `<div class="kpi"><div class="l">${label}</div><div class="v">${v}</div><div class="d">${sub || "&nbsp;"}</div></div>`; }
 /** Last day each connection wrote numbers for this company. */
 function dyFresh(ent) {
-  const ids = new Set(dyBiz(ent).map((b) => b.id)); if (ent === "developist") ids.add("_unassigned");
+  const ids = new Set(dyBiz(ent).map((b) => b.id)); if (dyApps(ent)) ids.add("_unassigned");
   const last = {}; for (const m of S.metrics) if (ids.has(m.business_id) && !m.dim && m.value) { const k = m.source_id.split(":")[0]; if (!last[k] || m.day > last[k]) last[k] = m.day; }
   const NAME = { asc: "App Store", apple_ads: "Apple Ads", shopify: "Shopify", etsy: "Etsy", stripe: "Stripe", contentist: "Instagram", meta_ads: "Meta Ads" };
   return Object.entries(last).filter(([k]) => NAME[k]).map(([k, d]) => `${NAME[k]} ${fmtDay(d)}`).join(" · ");
@@ -4289,7 +4291,7 @@ function dyChart(P) {
 function dyPanel(ent, days, prev, vs) {
   const e = S.ents.find((x) => x.id === ent); if (!e) return "";
   const A = dyCalc(days, ent), B = prev.length ? dyCalc(prev, ent) : null, d = (k, inv) => B ? `${dyDelta(A[k], B[k], inv)} ${vs}` : "";
-  const t = [], dev = ent === "developist", t0 = A._t;
+  const t = [], dev = dyApps(ent), t0 = A._t;
   t.push(dyTile("Revenue", money(A.revenue), d("revenue")));
   t.push(dyTile("Estimated profit", money(A.profit), d("profit")));
   if (dev) {
@@ -4334,11 +4336,11 @@ async function drawDaily() {
   $("dyPer").value = DY.per;
   const [days, prev, label, vs] = dyDays();
   try { await ensureFrom(monthStart(today(), -7)); } catch {}
-  if (!DY.proj && !DEMO) { DY.proj = {}; try { const r = await sb.from("profitist_context").select("key,body").in("key", DYENT.map((k) => "projection:" + k)); for (const x of r.data ?? []) { const v = typeof x.body === "string" ? JSON.parse(x.body) : x.body; DY.proj[x.key.split(":")[1]] = v; } } catch {} }
-  const A = DYENT.map((e) => dyCalc(days, e)), tot = A.reduce((a, c) => a + c.profit, 0);
+  if (!DY.proj && !DEMO) { DY.proj = {}; try { const r = await sb.from("profitist_context").select("key,body").in("key", dyEnts().map((k) => "projection:" + k)); for (const x of r.data ?? []) { const v = typeof x.body === "string" ? JSON.parse(x.body) : x.body; DY.proj[x.key.split(":")[1]] = v; } } catch {} }
+  const A = dyEnts().map((e) => dyCalc(days, e)), tot = A.reduce((a, c) => a + c.profit, 0);
   $("dyHead").innerHTML = `${label}: <b>${money(tot)}</b> estimated profit across both companies.`;
-  $("dyLLC").innerHTML = DYENT.map((e) => dyPanel(e, days, prev, vs)).join("");
-  $("dyNote").textContent = "Profit is an estimate: store product cost comes from each store's margin setting, and only the monthly costs you listed are counted. App Store and ad numbers arrive a day or two late, so the most recent days can look low. Elise Galleria sales already leave out Fur Elise sister-store orders, so each sale counts once.";
+  $("dyLLC").innerHTML = dyEnts().map((e) => dyPanel(e, days, prev, vs)).join("");
+  $("dyNote").textContent = "Profit is an estimate: store product cost comes from each store's margin setting, and only the monthly costs you listed are counted. App Store and ad numbers arrive a day or two late, so the most recent days can look low. Orders one of your stores fills for another count once.";
 }
 $("dyPer").onchange = () => { DY.per = $("dyPer").value; localStorage.setItem("pf.dyPer", DY.per); drawDaily(); };
 
