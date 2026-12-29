@@ -3501,7 +3501,11 @@ function cardStats(cards) {
   return { byTag, tx };
 }
 // benefit use: the owner's own tick wins, then what the statements show
-function bUse(c, i) { if (c.row.used?.[i]) return { status: "used", mine: true }; const b = c.terms.benefits?.[i]; if (b?.until && b.until < today()) return { status: "ended" }; return c.use?.[i] ?? { status: b?.v ? "unknown" : "cant_tell" }; }
+// Benefits you tick as used count for the calendar year you ticked them (Dec 29, 2026): each mark stores its year,
+// so on Jan 1 every benefit reads as not used again. Marks saved before this as true were ticked in 2026.
+const thisYear = () => +today().slice(0, 4);
+function usedNow(row, i) { const v = row?.used?.[i]; return v === true ? thisYear() === 2026 : typeof v === "number" && v === thisYear(); }
+function bUse(c, i) { if (usedNow(c.row, i)) return { status: "used", mine: true }; const b = c.terms.benefits?.[i]; if (b?.until && b.until < today()) return { status: "ended" }; return c.use?.[i] ?? { status: b?.v ? "unknown" : "cant_tell" }; }
 function bLeft(c, i) { const b = c.terms.benefits?.[i], u = bUse(c, i); if (!b) return 0; if (u.status === "partly") return u.left ?? 0; if (u.status === "not_used" || u.status === "not_seen" || u.status === "unknown") return b.v || u.left || 0; return 0; }
 const USE_TXT = { used: ["Used", "ok"], partly: ["Partly used", "mid"], not_used: ["Not used yet", "err"], not_seen: ["Not seen", "err"], cant_tell: ["Can't tell", "off"], unknown: ["Not checked", "off"], ended: ["Ended", "off"] };
 function useChip(c, i) { const u = bUse(c, i), [t, k] = USE_TXT[u.status] ?? USE_TXT.cant_tell;
@@ -3587,7 +3591,7 @@ function openCard(key) {
     <label class="f">Annual fee<input id="cdFee" value="${esc(t.fee ?? 0)}" inputmode="decimal"></label>
     <label class="f">Fee posts in<select id="cdFeeM"><option value="">Not sure</option>${range("2026-01-15", "2026-12-15").filter((d) => d.endsWith("-15")).map((d, i) => `<option value="${i + 1}" ${c.feeMonth === i + 1 ? "selected" : ""}>${new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}</option>`).join("")}</select></label>
     <div class="s" style="margin-top:12px"><b>Rewards</b><br>${esc(rates || "No bonus categories")}; ${t.base ?? 0}${t.cpp !== 1 ? "x" : "%"} on everything else${t.cpp !== 1 ? `, points valued at ${t.cpp}¢` : ""}.${t.note ? " " + esc(t.note) : ""}</div>
-    ${(t.benefits ?? []).length ? `<div class="s" style="margin-top:12px"><b>Benefits</b></div>${t.benefits.map((b, i) => { const u = c.use?.[i]; return `<div class="bline"><label class="chk2" style="margin-top:6px"><input type="checkbox" data-cdb="${i}" ${c.row.used?.[i] ? "checked" : ""}>${esc(b.t)}${b.v ? ` <span class="s" style="display:inline">· about ${money(b.v)} a year</span>` : ""}</label>${u || b.v ? `<div class="buse">${useChip({ ...c, row: { ...c.row, used: {} } }, i)}</div>` : ""}</div>`; }).join("")}<div class="s" style="font-size:12px;margin-top:4px">We check your statements for these. Tick any you use that we can't see.</div>` : ""}
+    ${(t.benefits ?? []).length ? `<div class="s" style="margin-top:12px"><b>Benefits</b></div>${t.benefits.map((b, i) => { const u = c.use?.[i]; return `<div class="bline"><label class="chk2" style="margin-top:6px"><input type="checkbox" data-cdb="${i}" ${usedNow(c.row, i) ? "checked" : ""}>${esc(b.t)}${b.v ? ` <span class="s" style="display:inline">· about ${money(b.v)} a year</span>` : ""}</label>${u || b.v ? `<div class="buse">${useChip({ ...c, row: { ...c.row, used: {} } }, i)}</div>` : ""}</div>`; }).join("")}<div class="s" style="font-size:12px;margin-top:4px">We check your statements for these. Tick any you use that we can't see.</div>` : ""}
     <label class="f">Notes<input id="cdNote" value="${esc(c.row.note || "")}" placeholder="Retention offer, product change, and so on"></label>
     <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="cdSave" data-key="${esc(c.key)}">Save</button>${c.a ? "" : `<button class="btn ghost" id="cdClose" data-key="${esc(c.key)}">Mark as closed</button>`}</div><div class="s" id="cdMsg" style="margin-top:8px"></div>
     ${c.au?.ask ? `<div class="mwarn" style="margin-top:12px">${esc(c.au.ask)}</div>` : ""}${c.au?.fee_seen ? `<div class="s" style="margin-top:8px">Your statement shows a ${money(c.au.fee_seen.amount)} annual fee on ${fmtDay(c.au.fee_seen.day)}.</div>` : ""}
@@ -3599,7 +3603,7 @@ async function saveCardForm(key, closed) {
   const c = cardList().find((x) => x.key === key); if (!c) return;
   const num = (id) => { const v = $(id)?.value.trim(); return v === "" || v == null ? null : Number(v.replace(/[$,]/g, "")); };
   const prod = $("cdProd").value || null, base = CARD_CAT[prod] ?? CARD_CAT.other, fee = num("cdFee");
-  const used = {}; document.querySelectorAll("#ev [data-cdb]").forEach((b) => { if (b.checked) used[b.dataset.cdb] = true; });
+  const used = {}; document.querySelectorAll("#ev [data-cdb]").forEach((b) => { if (b.checked) used[b.dataset.cdb] = thisYear(); });
   const dflt = prod === c.product ? (c.au?.fee ?? base.fee) : base.fee;
   const terms = prod === c.product ? { ...(c.row.terms ?? {}) } : {}; if (fee != null && fee !== dflt && fee !== c.terms.fee) terms.fee = fee; else if (fee === dflt) delete terms.fee; if (Object.keys(terms).length) terms.checked = today();
   const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: prod, fee_month: num("cdFeeM"), used, note: $("cdNote").value.trim() || null, terms: Object.keys(terms).length ? terms : null };
@@ -3626,7 +3630,7 @@ document.addEventListener("click", (e) => {
   if (t.closest("#cdConnect")) return connectBank();
   if (t.id === "cdSave") return saveCardForm(t.dataset.key);
   if (t.id === "cdClose") return saveCardForm(t.dataset.key, true);
-  const u = t.closest("[data-cdused]"); if (u) { const [key, i] = u.dataset.cdused.split("|"), c = cardList().find((x) => x.key === key); if (!c) return; const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: c.product, used: { ...(c.row.used ?? {}), [i]: true } }; saveCard(row).then(drawCards); return; }
+  const u = t.closest("[data-cdused]"); if (u) { const [key, i] = u.dataset.cdused.split("|"), c = cardList().find((x) => x.key === key); if (!c) return; const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: c.product, used: { ...(c.row.used ?? {}), [i]: thisYear() } }; saveCard(row).then(drawCards); return; }
   const cd = t.closest("[data-card]"); if (cd) return openCard(cd.dataset.card);
 });
 // a short, plain summary for Ask, so card and subscription questions get real answers
@@ -3634,7 +3638,7 @@ function cardsSummary() {
   if (!MZ.loaded || !CD.loaded) return "";
   const cards = cardList(); if (!cards.length) return ""; cardStats(cards);
   const rec = PZ.loaded ? recurring(flowRows().out).slice(0, 25) : [];
-  return "Credit cards (last 12 months): " + cards.map((c) => `${c.name} ··${c.mask || ""} [${CARD_CAT[c.product]?.n ?? "unknown product"}; ${entName(c.ent)}; fee $${c.terms.fee || 0}; spent $${Math.round(c.spend)}; rewards about $${Math.round(c.earned)}; last used ${c.lastUse || "unknown"}; ${c.limit ? Math.round(Math.max(0, c.bal) / c.limit * 100) + "% of limit used" : ""}; benefits not ticked as used: ${(c.terms.benefits ?? []).filter((b, i) => b.v && !c.row.used?.[i]).map((b) => b.t).join("; ") || "none"}]`).join(" | ")
+  return "Credit cards (last 12 months): " + cards.map((c) => `${c.name} ··${c.mask || ""} [${CARD_CAT[c.product]?.n ?? "unknown product"}; ${entName(c.ent)}; fee $${c.terms.fee || 0}; spent $${Math.round(c.spend)}; rewards about $${Math.round(c.earned)}; last used ${c.lastUse || "unknown"}; ${c.limit ? Math.round(Math.max(0, c.bal) / c.limit * 100) + "% of limit used" : ""}; benefits not ticked as used: ${(c.terms.benefits ?? []).filter((b, i) => b.v && !usedNow(c.row, i)).map((b) => b.t).join("; ") || "none"}]`).join(" | ")
     + (rec.length ? "\nMonthly repeating charges: " + rec.map((r) => `${r.who} $${r.amount.toFixed(2)}/mo (${entName(r.ent)})`).join("; ") : "");
 }
 
